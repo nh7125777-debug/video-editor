@@ -1,0 +1,2973 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>অটো শর্টস এডিটর</title>
+<meta name="description" content="ফ্রি, ওপেন-সোর্স অটো ভিডিও এডিটর: চুপ অংশ কাটা, অটো সাবটাইটেল, ৯:১৬ ক্রপ, মিউজিক। সব কিছু ব্রাউজারেই চলে।">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffd23f'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='%2317140a'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0e0f13; --surface:#171922; --surface2:#1f2230; --line:#2b2f40;
+  --text:#eceef5; --muted:#9aa1b5; --accent:#ffd23f; --accent-ink:#17140a; --ok:#4ade80; --err:#ff6b6b;
+  --radius:14px;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f4f5f9; --surface:#ffffff; --surface2:#eef0f6; --line:#d8dbe6;
+    --text:#14161f; --muted:#5b6275; --accent:#f5b700; --accent-ink:#1b1500; --ok:#16a34a; --err:#dc2626;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,-apple-system,"Segoe UI",sans-serif;
+  line-height:1.5; min-height:100vh;
+}
+.hidden{display:none !important}
+.mono{font-family:"Space Grotesk",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+
+.top{padding:18px 16px 6px;max-width:1180px;margin:0 auto}
+.brand{font-family:"Space Grotesk","Hind Siliguri",sans-serif;font-weight:700;font-size:22px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.logo{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:14px}
+.tag{margin:4px 0 0;color:var(--muted);font-size:14px}
+
+.layout{max-width:1180px;margin:0 auto;padding:12px 16px 32px;display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+.stage{position:sticky;top:12px}
+@media (max-width:820px){.stage{position:static}}
+.phone{position:relative;aspect-ratio:9/16;max-height:72vh;margin:0 auto;border-radius:22px;overflow:hidden;background:#000;border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.phone canvas{width:100%;height:100%;display:block;background:#000}
+.empty{position:absolute;inset:0;display:grid;place-items:center;background:var(--surface)}
+.drop{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:28px;margin:16px;border:2px dashed var(--line);border-radius:var(--radius);cursor:pointer;color:var(--muted);transition:border-color .15s,background .15s}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--surface2)}
+.drop strong{color:var(--text);font-size:18px}
+.drop .big{font-size:44px}
+
+.transport{display:flex;align-items:center;gap:10px;margin-top:12px}
+.transport input[type=range]{flex:1}
+#time{font-size:13px;color:var(--muted);min-width:84px;text-align:right}
+.progress{margin-top:12px;font-size:13px;color:var(--muted)}
+.bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+
+.panel{display:flex;flex-direction:column;gap:12px;min-width:0}
+.stage{min-width:0}
+.fileinfo{padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+details{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:0 14px}
+summary{cursor:pointer;padding:12px 0;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"▾";margin-left:auto;color:var(--muted);transition:transform .15s}
+details:not([open]) summary::after{transform:rotate(-90deg)}
+details[open]{padding-bottom:12px}
+.row{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:15px}
+.row small{color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:5px;padding:7px 0;font-size:14px;color:var(--muted)}
+.field output{float:right;color:var(--text);font-family:"Space Grotesk",monospace}
+input[type=text],select,input[type=file]{width:100%;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;font-size:14px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.note{color:var(--muted);font-size:13px;margin:6px 0 0}
+
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font:inherit;font-weight:600;padding:12px 18px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--text);cursor:pointer;transition:transform .08s,opacity .15s,border-color .15s}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);flex:1 1 200px}
+.btn.ghost{background:transparent}
+.btn.icon{width:44px;height:44px;padding:0;border-radius:50%;font-size:16px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.status{overflow-wrap:anywhere;padding:10px 14px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line);font-size:14px}
+.status.err{border-color:var(--err);color:var(--err)}
+.status.ok{border-color:var(--ok)}
+
+#capList{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto}
+.cap{display:grid;grid-template-columns:70px 1fr 52px auto;gap:8px;align-items:center}
+.cap .t{font-size:12px;color:var(--muted);font-family:"Space Grotesk",monospace;cursor:pointer}
+.cap input{padding:7px 9px}
+.cap button{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:16px}
+#log{margin:0 0 12px;max-height:180px;overflow:auto;font-size:12px;color:var(--muted);white-space:pre-wrap}
+
+.foot{max-width:1180px;margin:0 auto;padding:0 16px 28px;color:var(--muted);font-size:12.5px}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+
+.stage .actions{margin-top:14px}
+.stage .status{margin-top:10px}
+.result{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.result video{width:100%;max-height:60vh;border-radius:14px;background:#000;border:1px solid var(--line)}
+.btn.dl{text-align:center;text-decoration:none;display:block;flex:none;font-size:17px;padding:14px 18px}
+
+.cap .emo{text-align:center;padding:7px 2px;font-size:18px}
+
+.btn.big{flex:1 1 100%;font-size:17px;padding:15px 18px}
+.colorpick{height:42px;padding:3px;cursor:pointer}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">▶</span> অটো শর্টস এডিটর</div>
+  <p class="tag">ফ্রি · ব্রাউজারেই চলে · ভিডিও কোথাও আপলোড হয় না</p>
+</header>
+
+<main class="layout">
+  <!-- LEFT: preview -->
+  <section class="stage" aria-label="প্রিভিউ">
+    <div class="phone">
+      <canvas id="screen" width="1080" height="1920"></canvas>
+      <div id="empty" class="empty">
+        <label for="file" class="drop" id="drop">
+          <span class="big">🎬</span>
+          <strong>ভিডিও এখানে ছাড়ুন</strong>
+          <span>অথবা ক্লিক করে বেছে নিন</span>
+        </label>
+      </div>
+    </div>
+    <div class="transport">
+      <button id="play" class="btn icon" disabled aria-label="চালাও">▶</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" disabled aria-label="সময়">
+      <span id="time" class="mono">0:00 / 0:00</span>
+    </div>
+    <div id="progressWrap" class="progress hidden" role="status">
+      <div class="bar"><i id="bar"></i></div>
+      <span id="progressText"></span>
+    </div>
+    <div class="actions">
+      <button id="all" class="btn primary big" disabled>🚀 সব করে দাও (এডিট + এক্সপোর্ট)</button>
+      <button id="run" class="btn" disabled>⚡ শুধু অটো এডিট</button>
+      <button id="export" class="btn" disabled>⬇ ভিডিও এক্সপোর্ট</button>
+      <button id="srtBtn" class="btn ghost" disabled>⬇ SRT</button>
+      <button id="cancel" class="btn ghost hidden">✕ বাতিল</button>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite">ভিডিও বেছে নিন, তারপর “সব করে দাও” চাপুন।</div>
+    <div id="result" class="result hidden">
+      <video id="resVideo" controls playsinline></video>
+      <a id="dl" class="btn primary dl" href="#" download>⬇ ভিডিও ডাউনলোড করুন</a>
+      <p class="note">ডাউনলোড না হলে ভিডিওর ওপর চেপে ধরে রাখুন, তারপর Download বা Save চাপুন।</p>
+    </div>
+  </section>
+
+  <!-- RIGHT: controls -->
+  <section class="panel" aria-label="সেটিংস">
+    <input id="file" type="file" accept="video/*" hidden>
+
+    <div class="fileinfo" id="fileinfo">কোনো ভিডিও বাছা হয়নি</div>
+
+    <details open>
+      <summary>✂️ কাটছাঁট</summary>
+      <label class="row"><input type="checkbox" id="optSilence" checked> চুপ থাকা অংশ কেটে ফেলো</label>
+      <label class="field">কতটা কড়াভাবে কাটবে <output id="sensOut">40</output>
+        <input type="range" id="sens" min="0" max="100" value="40"></label>
+      <label class="field">এর চেয়ে ছোট বিরতি রেখে দেবে (সেকেন্ড) <output id="gapOut">0.45</output>
+        <input type="range" id="gap" min="10" max="150" value="45"></label>
+      <label class="row"><input type="checkbox" id="optFiller" checked> "উম, আ, uh" জাতীয় ফিলার কাটো <small>(সাবটাইটেল চালু থাকলে)</small></label>
+      <label class="field">ফিলার শব্দের তালিকা
+        <input type="text" id="fillers" value="um, uh, umm, uhh, hmm, erm, আ, আআ, উম, হুম, ইয়ে"></label>
+      <label class="row"><input type="checkbox" id="optBest" checked> সেরা অংশ বেছে নাও (লম্বা হলে)</label>
+      <label class="field">সর্বোচ্চ দৈর্ঘ্য
+        <select id="maxLen"><option value="30">৩০ সেকেন্ড</option><option value="45">৪৫ সেকেন্ড</option><option value="59" selected>৫৯ সেকেন্ড (Shorts)</option><option value="179">৩ মিনিট</option></select></label>
+    </details>
+
+    <details open>
+      <summary>💬 সাবটাইটেল</summary>
+      <label class="row"><input type="checkbox" id="optWhisper" checked> অটো সাবটাইটেল (Whisper AI)</label>
+      <label class="field">মডেল
+        <select id="model">
+          <option value="Xenova/whisper-tiny">tiny — দ্রুত, ~৪০ MB (সঠিকতা কম)</option>
+          <option value="Xenova/whisper-base" selected>base — ভারসাম্য, ~৮০ MB</option>
+          <option value="Xenova/whisper-small">small — সেরা মান, ~২৫০ MB (ধীর)</option>
+        </select></label>
+      <label class="field">ভাষা
+        <select id="lang">
+          <option value="auto">নিজে চিনে নেবে</option><option value="bengali">বাংলা</option><option value="english">English</option>
+          <option value="hindi">हिन्दी</option><option value="urdu">اردو</option><option value="arabic">العربية</option>
+        </select></label>
+      <label class="field">অথবা নিজের SRT ফাইল দিন <input type="file" id="srtFile" accept=".srt,.vtt,text/plain"></label>
+      <label class="field">স্টাইল
+        <select id="capStyle">
+          <option value="pop">পপ — সাদা, সক্রিয় শব্দ রঙিন</option>
+          <option value="bounce">বাউন্স — সক্রিয় শব্দ লাফিয়ে ওঠে</option>
+          <option value="karaoke">কারাওকে — সক্রিয় শব্দের পেছনে রঙিন বক্স</option>
+          <option value="hormozi">বোল্ড মিক্স — প্রতি শব্দে আলাদা রঙ</option>
+          <option value="minimal">মিনিমাল — পরিষ্কার ছায়া</option>
+          <option value="outline">মোটা আউটলাইন — সাদা</option>
+          <option value="box">কালো বক্স</option>
+          <option value="neon">নিয়ন সবুজ</option>
+        </select></label>
+      <label class="field">হাইলাইট রঙ <input type="color" id="capColor" value="#ffd23f" class="colorpick"></label>
+      <label class="row"><input type="checkbox" id="capAnim" checked> ক্যাপশন আসার সময় পপ-ইন অ্যানিমেশন</label>
+      <label class="field">ফন্ট সাইজ <output id="sizeOut">78</output><input type="range" id="capSize" min="40" max="130" value="78"></label>
+      <label class="field">ওপর থেকে অবস্থান (%) <output id="posOut">70</output><input type="range" id="capPos" min="15" max="90" value="70"></label>
+      <label class="field">প্রতি লাইনে শব্দ
+        <select id="capWords"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+    </details>
+
+    <details open>
+      <summary>🎞 ফ্রেমিং</summary>
+      <label class="field">ফরম্যাট
+        <select id="frameMode">
+          <option value="fill">পুরো স্ক্রিন ভরাট (৯:১৬ ক্রপ)</option>
+          <option value="fit">ঝাপসা ব্যাকগ্রাউন্ড + মাঝে ভিডিও</option>
+        </select></label>
+      <label class="field">ক্যামেরা ফ্রেম
+        <select id="optTrack">
+          <option value="lock" selected>অটো লক: কথা বলা মানুষকে মাঝে রেখে স্থির (প্রস্তাবিত)</option>
+          <option value="follow">চলমান অনুসরণ: বিষয়বস্তু সরলে সাথে সরে</option>
+          <option value="manual">ম্যানুয়াল: নিচের স্লাইডার দিয়ে</option>
+        </select></label>
+      <label class="field">ম্যানুয়াল ফোকাস (বাঁ ↔ ডান) <output id="focusOut">50</output><input type="range" id="focus" min="0" max="100" value="50"></label>
+      <label class="row"><input type="checkbox" id="optPunch" checked> প্রতি কাটে জাম্প-কাট জুম (কাটা ঢাকতে)</label>
+    </details>
+
+    <details open>
+      <summary>✨ ইফেক্ট</summary>
+      <label class="row"><input type="checkbox" id="optEmoji" checked> কথার সাথে মিলিয়ে ইমোজি দেখাও</label>
+      <label class="field">ইমোজির পরিমাণ
+        <select id="emojiDensity"><option value="low">কম</option><option value="mid" selected>মাঝারি</option><option value="high">বেশি</option></select></label>
+      <label class="field">ট্রানজিশন (ক্যামেরা অ্যাঙ্গেল বদলের সময়)
+        <select id="transStyle">
+          <option value="auto" selected>অটো মিক্স: প্রতিবার আলাদা (প্রস্তাবিত)</option>
+          <option value="zoom">জুম ব্লার</option>
+          <option value="whip">হুইপ: পাশ থেকে স্লাইড</option>
+          <option value="flash">ফ্ল্যাশ</option>
+          <option value="glitch">গ্লিচ</option>
+          <option value="none">কোনোটি নয়</option>
+        </select></label>
+      <label class="field">কোন কাটে ট্রানজিশন
+        <select id="transWhere"><option value="big" selected>শুধু বড় বদলের কাটে</option><option value="all">প্রতিটি কাটে</option></select></label>
+      <label class="field">রঙের লুক
+        <select id="grade"><option value="none">স্বাভাবিক</option><option value="vivid">ভিভিড — উজ্জ্বল রঙ</option><option value="warm">গরম — সোনালি</option><option value="cool">ঠান্ডা — নীলচে</option><option value="cine">সিনেমাটিক</option><option value="bw">সাদা-কালো</option></select></label>
+      <label class="row"><input type="checkbox" id="optEmph" checked> জোর দিয়ে বলা শব্দে অটো জুম পাঞ্চ</label>
+      <label class="row"><input type="checkbox" id="optVig"> ভিগনেট (কিনারা হালকা কালো)</label>
+      <label class="row"><input type="checkbox" id="optWhoosh" checked> ট্রানজিশনে "হুশ" সাউন্ড</label>
+    </details>
+
+    <details open>
+      <summary>🎵 মিউজিক</summary>
+      <label class="field">🎼 ফ্রি মিউজিক (অ্যাপই বানিয়ে দেয়, কপিরাইট নেই)
+        <select id="genStyle"><option value="">— কোনোটি নয় —</option><option value="lofi">লো-ফাই চিল</option><option value="upbeat">আপবিট পপ</option><option value="energy">এনার্জি / হাইপ</option><option value="cinema">সিনেমাটিক</option></select></label>
+      <label class="field">অথবা নিজের মিউজিক ফাইল (ঐচ্ছিক) <input type="file" id="musicFile" accept="audio/*"></label>
+      <label class="field">মিউজিকের ভলিউম <output id="musVolOut">20</output><input type="range" id="musVol" min="0" max="100" value="20"></label>
+      <label class="field">আসল অডিওর ভলিউম <output id="vidVolOut">100</output><input type="range" id="vidVol" min="0" max="150" value="100"></label>
+      <label class="row"><input type="checkbox" id="optBeat" checked> বিটের তালে জুম পালস</label>
+    </details>
+
+    <details open>
+      <summary>📤 এক্সপোর্ট</summary>
+      <label class="field">রেজোলিউশন
+        <select id="res"><option value="1080">১০৮০×১৯২০ (Full HD, ধীর)</option><option value="720" selected>৭২০×১২৮০ (দ্রুত, ফোনের জন্য ভালো)</option></select></label>
+      <label class="field">ফরম্যাট <select id="fmt"></select></label>
+      <p class="note">এক্সপোর্টের সময় ট্যাব খোলা ও সামনে রাখুন, ফোনের স্ক্রিন নিভতে দেবেন না। ফোন ধীর হলে ভিডিওর চেয়ে বেশি সময় লাগতে পারে, কিন্তু ভিডিও লেগ করবে না।</p>
+    </details>
+
+
+    <details id="capEditor" class="hidden">
+      <summary>✏️ সাবটাইটেল ঠিক করুন</summary>
+      <div id="capList"></div>
+    </details>
+    <details id="logBox"><summary>📋 লগ</summary><pre id="log"></pre></details>
+  </section>
+</main>
+
+<footer class="foot">ওপেন-সোর্স · সব প্রসেসিং আপনার ডিভাইসেই · Whisper মডেল প্রথমবার ইন্টারনেট থেকে নামে</footer>
+
+<script type="text/plain" id="worker-src">
+/* whisper-worker.js — runs Whisper (transformers.js) off the main thread.
+   Model files are downloaded once from the Hugging Face CDN and cached by the browser. */
+const TRANSFORMERS_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
+
+let lib = null;
+let asr = null;
+let loadedKey = '';
+
+function post(msg) {
+  self.postMessage(msg);
+}
+
+async function getLib() {
+  if (!lib) lib = await import(TRANSFORMERS_URL);
+  return lib;
+}
+
+async function loadModel(model) {
+  const { pipeline } = await getLib();
+  const progress_callback = (p) => {
+    if (p && p.status === 'progress') post({ type: 'progress', file: p.file, progress: p.progress });
+    else if (p && p.status === 'ready') post({ type: 'status', text: 'মডেল তৈরি' });
+  };
+  const hasGPU = typeof navigator !== 'undefined' && !!navigator.gpu;
+  if (hasGPU) {
+    try {
+      post({ type: 'status', text: 'মডেল লোড হচ্ছে (WebGPU)…' });
+      return await pipeline('automatic-speech-recognition', model, {
+        device: 'webgpu',
+        dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' },
+        progress_callback
+      });
+    } catch (e) {
+      post({ type: 'status', text: 'WebGPU চলেনি, সাধারণ মোডে চেষ্টা করছি…' });
+    }
+  }
+  post({ type: 'status', text: 'মডেল লোড হচ্ছে (CPU/WASM)…' });
+  return pipeline('automatic-speech-recognition', model, { device: 'wasm', progress_callback });
+}
+
+self.onmessage = async (e) => {
+  const d = e.data;
+  if (d.type !== 'transcribe') return;
+  try {
+    const key = d.model;
+    if (!asr || loadedKey !== key) {
+      asr = await loadModel(d.model);
+      loadedKey = key;
+    }
+    post({ type: 'status', text: 'কথা শোনা হচ্ছে… (লম্বা ভিডিওতে সময় লাগে)' });
+    const base = { chunk_length_s: 30, stride_length_s: 5, task: 'transcribe' };
+    if (d.language && d.language !== 'auto') base.language = d.language;
+    let out;
+    let phrase = false;
+    try {
+      out = await asr(d.audio, { ...base, return_timestamps: 'word' });
+    } catch (err) {
+      // some models have no word-alignment data: fall back to phrase timestamps
+      post({ type: 'status', text: 'শব্দ-লেভেল টাইমস্ট্যাম্প নেই, বাক্য-লেভেলে চলছে…' });
+      out = await asr(d.audio, { ...base, return_timestamps: true });
+      phrase = true;
+    }
+    post({ type: 'done', chunks: out.chunks || [], text: out.text || '', phrase });
+  } catch (err) {
+    post({ type: 'error', message: String((err && err.message) || err) });
+  }
+};
+
+</script>
+<script>
+/* lib.js — pure logic (no DOM). Works in the browser (window.ShortsLib) and in Node (tests). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.ShortsLib = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const EPS = 1e-6;
+
+  /* ---------- audio analysis ---------- */
+
+  /** RMS (linear) per window. Returns {rms:Float32Array, win:seconds} */
+  function computeRms(samples, sampleRate, winMs) {
+    const winSamples = Math.max(1, Math.round((sampleRate * (winMs || 50)) / 1000));
+    const n = Math.floor(samples.length / winSamples);
+    const rms = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      let sum = 0;
+      const base = i * winSamples;
+      for (let j = 0; j < winSamples; j++) {
+        const v = samples[base + j];
+        sum += v * v;
+      }
+      rms[i] = Math.sqrt(sum / winSamples);
+    }
+    return { rms, win: winSamples / sampleRate };
+  }
+
+  function toDb(v) {
+    return 20 * Math.log10(Math.max(v, 1e-9));
+  }
+
+  function percentile(arr, p) {
+    if (!arr.length) return 0;
+    const a = Array.from(arr).sort((x, y) => x - y);
+    const idx = Math.min(a.length - 1, Math.max(0, Math.round((p / 100) * (a.length - 1))));
+    return a[idx];
+  }
+
+  /**
+   * Adaptive threshold between the noise floor (p10) and speech level (p90) in dB.
+   * sensitivity 0..1 — higher = cut more aggressively (threshold closer to speech level).
+   * Returns {thresholdDb, noiseDb, speechDb, hasSilence}
+   */
+  function adaptiveThreshold(rms, sensitivity) {
+    const db = Array.from(rms, toDb);
+    const noiseDb = percentile(db, 10);
+    const speechDb = percentile(db, 90);
+    const range = speechDb - noiseDb;
+    const s = clamp(sensitivity == null ? 0.35 : sensitivity, 0, 1);
+    // ratio 0.1 .. 0.6 of the range
+    const thresholdDb = noiseDb + range * (0.1 + 0.5 * s);
+    return { thresholdDb, noiseDb, speechDb, hasSilence: range >= 8 };
+  }
+
+  /**
+   * Turn RMS windows into "keep" segments (speech), in seconds.
+   * opts: sensitivity, minSilence (s) — shorter gaps are bridged,
+   *       minSpeech (s) — shorter bursts dropped, pad (s) — kept around speech
+   */
+  function detectSpeechSegments(rms, win, duration, opts) {
+    opts = opts || {};
+    const minSilence = opts.minSilence != null ? opts.minSilence : 0.45;
+    const minSpeech = opts.minSpeech != null ? opts.minSpeech : 0.2;
+    const pad = opts.pad != null ? opts.pad : 0.08;
+    const th = adaptiveThreshold(rms, opts.sensitivity);
+    if (!th.hasSilence || rms.length === 0) {
+      return { segments: duration > 0 ? [{ start: 0, end: duration }] : [], threshold: th };
+    }
+    const thr = th.thresholdDb;
+    let raw = [];
+    let start = -1;
+    for (let i = 0; i < rms.length; i++) {
+      const loud = toDb(rms[i]) >= thr;
+      if (loud && start < 0) start = i;
+      if (!loud && start >= 0) {
+        raw.push({ start: start * win, end: i * win });
+        start = -1;
+      }
+    }
+    if (start >= 0) raw.push({ start: start * win, end: rms.length * win });
+    // drop tiny bursts (clicks/breaths)
+    raw = raw.filter((s) => s.end - s.start >= minSpeech);
+    // pad, then merge anything closer than minSilence
+    raw = raw.map((s) => ({ start: Math.max(0, s.start - pad), end: Math.min(duration, s.end + pad) }));
+    const merged = mergeSegments(raw, minSilence);
+    return { segments: merged, threshold: th };
+  }
+
+  /** Merge segments whose gap is < gap seconds. Input need not be sorted. */
+  function mergeSegments(segs, gap) {
+    const g = gap || 0;
+    const sorted = segs
+      .filter((s) => s.end - s.start > EPS)
+      .map((s) => ({ start: s.start, end: s.end }))
+      .sort((a, b) => a.start - b.start);
+    const out = [];
+    for (const s of sorted) {
+      const last = out[out.length - 1];
+      if (last && s.start - last.end < g) last.end = Math.max(last.end, s.end);
+      else out.push(s);
+    }
+    return out;
+  }
+
+  /** Remove time ranges from segments. */
+  function subtractRanges(segs, ranges) {
+    let out = segs.map((s) => ({ start: s.start, end: s.end }));
+    const rs = mergeSegments(ranges || [], 0);
+    for (const r of rs) {
+      const next = [];
+      for (const s of out) {
+        if (r.end <= s.start || r.start >= s.end) {
+          next.push(s);
+          continue;
+        }
+        if (r.start > s.start) next.push({ start: s.start, end: r.start });
+        if (r.end < s.end) next.push({ start: r.end, end: s.end });
+      }
+      out = next;
+    }
+    return out.filter((s) => s.end - s.start > 0.03);
+  }
+
+  function totalDuration(segs) {
+    return segs.reduce((a, s) => a + (s.end - s.start), 0);
+  }
+
+  /* ---------- timeline mapping ---------- */
+
+  /** Add `outStart` (position on the output timeline) to every segment. */
+  function buildTimeline(segs) {
+    let t = 0;
+    return segs.map((s) => {
+      const o = { start: s.start, end: s.end, outStart: t, outEnd: t + (s.end - s.start) };
+      t = o.outEnd;
+      return o;
+    });
+  }
+
+  /** source time -> output time, or null if that moment was cut. */
+  function sourceToOut(timeline, t) {
+    for (const s of timeline) {
+      if (t >= s.start - EPS && t <= s.end + EPS) return s.outStart + clamp(t - s.start, 0, s.end - s.start);
+    }
+    return null;
+  }
+
+  /** output time -> source time (clamped). */
+  function outToSource(timeline, t) {
+    if (!timeline.length) return 0;
+    for (const s of timeline) {
+      if (t >= s.outStart - EPS && t <= s.outEnd + EPS) return s.start + (t - s.outStart);
+    }
+    const last = timeline[timeline.length - 1];
+    return t < timeline[0].outStart ? timeline[0].start : last.end;
+  }
+
+  /* ---------- words, fillers, captions ---------- */
+
+  const DEFAULT_FILLERS = [
+    'um', 'umm', 'uh', 'uhh', 'uhm', 'erm', 'er', 'ah', 'ahh', 'hmm', 'hm', 'mm', 'mmm', 'mhm',
+    'আ', 'আআ', 'আঁ', 'উম', 'উমম', 'হুম', 'হুমম', 'ইয়ে', 'এ্যা', 'এঁ'
+  ];
+
+  function normalizeWord(w) {
+    return String(w || '')
+      .toLowerCase()
+      .replace(/[\s.,!?;:"'“”‘’()\[\]{}…।\-–—_]+/g, '')
+      .trim();
+  }
+
+  function parseFillerList(text) {
+    return String(text || '')
+      .split(/[,\n]/)
+      .map(normalizeWord)
+      .filter(Boolean);
+  }
+
+  function isFiller(word, fillers) {
+    const n = normalizeWord(word);
+    if (!n) return false;
+    return (fillers || DEFAULT_FILLERS).indexOf(n) !== -1;
+  }
+
+  /** Convert Whisper chunks [{text,timestamp:[s,e]}] into words [{text,start,end}].
+   *  Sub-word pieces without a leading space (",000", ",", "'s") are glued to the previous word. */
+  function chunksToWords(chunks, duration) {
+    const words = [];
+    for (const c of chunks || []) {
+      const raw = String(c.text || '');
+      const text = raw.trim();
+      if (!text) continue;
+      let [s, e] = c.timestamp || [];
+      const prev = words[words.length - 1];
+      if (s == null) s = prev ? prev.end : 0;
+      if (e == null) e = duration != null ? Math.min(duration, s + 0.5) : s + 0.5;
+      if (e < s) e = s + 0.1;
+      const attaches =
+        prev && !/^\s/.test(raw) &&
+        (/^[,.;:!?%)\]'\u2019\u201d]/.test(text) || (/^\d/.test(text) && /[\d,.]$/.test(prev.text)));
+      if (attaches) {
+        prev.text += text;
+        prev.end = Math.max(prev.end, e);
+        continue;
+      }
+      words.push({ text, start: s, end: e });
+    }
+    return words;
+  }
+
+  /** Fallback: when only phrase-level timestamps exist, spread words evenly inside each phrase. */
+  function spreadPhraseWords(chunks, duration) {
+    const words = [];
+    for (const c of chunks || []) {
+      const text = String(c.text || '').trim();
+      if (!text) continue;
+      const parts = text.split(/\s+/).filter(Boolean);
+      let [s, e] = c.timestamp || [];
+      if (s == null) s = words.length ? words[words.length - 1].end : 0;
+      if (e == null) e = duration != null ? Math.min(duration, s + parts.length * 0.4) : s + parts.length * 0.4;
+      if (e <= s) e = s + parts.length * 0.3;
+      const total = parts.reduce((a, p) => a + Math.max(1, p.length), 0);
+      let cur = s;
+      for (const p of parts) {
+        const d = ((e - s) * Math.max(1, p.length)) / total;
+        words.push({ text: p, start: cur, end: cur + d });
+        cur += d;
+      }
+    }
+    return words;
+  }
+
+  /** Words -> ranges to cut (fillers), slightly shrunk so neighbours are not clipped. */
+  function fillerRanges(words, fillers) {
+    return words
+      .filter((w) => isFiller(w.text, fillers))
+      .map((w) => ({ start: w.start + 0.02, end: Math.max(w.start + 0.04, w.end - 0.02) }));
+  }
+
+  /** Keep only words inside the timeline and move them to output time. */
+  function mapWordsToTimeline(words, timeline) {
+    const out = [];
+    for (const w of words) {
+      const mid = (w.start + w.end) / 2;
+      const seg = timeline.find((s) => mid >= s.start && mid <= s.end);
+      if (!seg) continue;
+      const start = seg.outStart + clamp(w.start - seg.start, 0, seg.end - seg.start);
+      const end = seg.outStart + clamp(w.end - seg.start, 0, seg.end - seg.start);
+      out.push({ text: w.text, start, end: Math.max(end, start + 0.05) });
+    }
+    return out;
+  }
+
+  /** Words timed on a concatenated (cut) audio timeline -> back to original source time. */
+  function mapWordsFromTimeline(words, timeline) {
+    const out = [];
+    for (const w of words) {
+      const mid = (w.start + w.end) / 2;
+      let seg = timeline.find((s) => mid >= s.outStart && mid <= s.outEnd);
+      if (!seg) seg = timeline[timeline.length - 1];
+      if (!seg) continue;
+      const dur = seg.end - seg.start;
+      const start = seg.start + clamp(w.start - seg.outStart, 0, dur);
+      const end = seg.start + clamp(w.end - seg.outStart, 0, dur);
+      out.push({ text: w.text, start, end: Math.max(end, start + 0.05) });
+    }
+    return out;
+  }
+
+  /** Group words into short caption chunks (Shorts style: 2–4 words). */
+  function groupWords(words, opts) {
+    opts = opts || {};
+    const maxWords = opts.maxWords || 3;
+    const maxChars = opts.maxChars || 22;
+    const maxGap = opts.maxGap != null ? opts.maxGap : 0.6;
+    const groups = [];
+    let cur = null;
+    for (const w of words) {
+      const chars = cur ? cur.words.reduce((a, x) => a + x.text.length + 1, 0) + w.text.length : 0;
+      const gap = cur ? w.start - cur.words[cur.words.length - 1].end : 0;
+      const endsSentence = cur && /[.!?।]$/.test(cur.words[cur.words.length - 1].text);
+      if (!cur || cur.words.length >= maxWords || chars > maxChars || gap > maxGap || endsSentence) {
+        cur = { words: [] };
+        groups.push(cur);
+      }
+      cur.words.push({ text: w.text, start: w.start, end: w.end });
+    }
+    return groups.map((g) => ({
+      words: g.words,
+      start: g.words[0].start,
+      end: g.words[g.words.length - 1].end
+    }));
+  }
+
+  /** Which caption group + word is active at output time t? Groups stay visible until the next starts (max hold). */
+  function activeCaption(groups, t, hold) {
+    const h = hold != null ? hold : 0.35;
+    for (let i = 0; i < groups.length; i++) {
+      const g = groups[i];
+      const next = groups[i + 1];
+      const visibleUntil = Math.min(g.end + h, next ? next.start : Infinity);
+      if (t >= g.start - 0.02 && t < visibleUntil) {
+        let wi = -1;
+        for (let k = 0; k < g.words.length; k++) if (t >= g.words[k].start - 0.02) wi = k;
+        return { group: g, wordIndex: Math.max(0, wi) };
+      }
+    }
+    return null;
+  }
+
+  /* ---------- SRT ---------- */
+
+  function fmtTime(t) {
+    const ms = Math.round(Math.max(0, t) * 1000);
+    const h = Math.floor(ms / 3600000);
+    const m = Math.floor((ms % 3600000) / 60000);
+    const s = Math.floor((ms % 60000) / 1000);
+    const x = ms % 1000;
+    const p = (n, l) => String(n).padStart(l, '0');
+    return p(h, 2) + ':' + p(m, 2) + ':' + p(s, 2) + ',' + p(x, 3);
+  }
+
+  function parseTime(str) {
+    const m = /(\d+):(\d{2}):(\d{2})[,.](\d{1,3})/.exec(str);
+    if (!m) return null;
+    return +m[1] * 3600 + +m[2] * 60 + +m[3] + +m[4].padEnd(3, '0') / 1000;
+  }
+
+  /** Parse SRT -> phrase chunks [{text,timestamp:[s,e]}] (feed to spreadPhraseWords). */
+  function parseSRT(text) {
+    const blocks = String(text || '').replace(/\r/g, '').split(/\n{2,}/);
+    const out = [];
+    for (const b of blocks) {
+      const lines = b.split('\n').filter((l) => l.trim() !== '');
+      const ti = lines.findIndex((l) => l.indexOf('-->') !== -1);
+      if (ti === -1) continue;
+      const [a, c] = lines[ti].split('-->');
+      const s = parseTime(a);
+      const e = parseTime(c);
+      if (s == null || e == null) continue;
+      const t = lines.slice(ti + 1).join(' ').replace(/<[^>]+>/g, '').trim();
+      if (t) out.push({ text: t, timestamp: [s, e] });
+    }
+    return out;
+  }
+
+  /** Output-timeline words -> SRT string using caption groups. */
+  function toSRT(groups) {
+    return groups
+      .map((g, i) => {
+        const text = g.words.map((w) => w.text).join(' ');
+        return i + 1 + '\n' + fmtTime(g.start) + ' --> ' + fmtTime(Math.max(g.end, g.start + 0.3)) + '\n' + text + '\n';
+      })
+      .join('\n');
+  }
+
+  /* ---------- best-part picker ---------- */
+
+  /**
+   * Choose the best contiguous stretch of the (already cut) timeline.
+   * segs: kept segments in source seconds. energy(t0,t1) optional fn returning 0..1 loudness for a source range.
+   * words: source-time words (optional) for speech density.
+   * Window starts at a segment start and ends at a segment end (or is trimmed) so it begins/ends cleanly.
+   */
+  function pickBestWindow(segs, opts) {
+    opts = opts || {};
+    const maxSec = opts.maxSec || 59;
+    const minSec = Math.min(opts.minSec != null ? opts.minSec : 15, maxSec);
+    const total = totalDuration(segs);
+    if (total <= maxSec + EPS || segs.length === 0) return { segments: segs, score: 0, picked: false };
+    const tl = buildTimeline(segs);
+    const energy = opts.energy || (() => 0.5);
+    const words = opts.words || [];
+    let best = null;
+
+    for (let i = 0; i < tl.length; i++) {
+      const winStart = tl[i].outStart;
+      const winEnd = Math.min(total, winStart + maxSec);
+      // trim segments to window
+      const picked = [];
+      for (const s of tl) {
+        if (s.outEnd <= winStart + EPS || s.outStart >= winEnd - EPS) continue;
+        const a = Math.max(s.outStart, winStart);
+        const b = Math.min(s.outEnd, winEnd);
+        picked.push({ start: s.start + (a - s.outStart), end: s.start + (b - s.outStart) });
+      }
+      const dur = totalDuration(picked);
+      if (dur < minSec - EPS && winEnd < total - EPS) continue;
+      let eSum = 0;
+      for (const p of picked) eSum += energy(p.start, p.end) * (p.end - p.start);
+      let wCount = 0;
+      for (const w of words) {
+        const m = (w.start + w.end) / 2;
+        if (picked.some((p) => m >= p.start && m <= p.end)) wCount++;
+      }
+      const score = (eSum / Math.max(dur, EPS)) * 0.6 + Math.min(1, wCount / Math.max(dur, EPS) / 4) * 0.4;
+      if (!best || score > best.score + 1e-9) best = { segments: picked, score, picked: true };
+    }
+    if (!best) {
+      // fall back to the first maxSec
+      const picked = [];
+      let left = maxSec;
+      for (const s of segs) {
+        if (left <= 0) break;
+        const d = Math.min(left, s.end - s.start);
+        picked.push({ start: s.start, end: s.start + d });
+        left -= d;
+      }
+      return { segments: picked, score: 0, picked: true };
+    }
+    return best;
+  }
+
+  /* ---------- video framing ---------- */
+
+  /** Source rectangle for a "fill" crop to outW:outH. cx = horizontal centre (0..1). */
+  function coverRect(vw, vh, outW, outH, cx) {
+    const targetAspect = outW / outH;
+    const srcAspect = vw / vh;
+    let sw, sh;
+    if (srcAspect > targetAspect) {
+      sh = vh;
+      sw = vh * targetAspect;
+    } else {
+      sw = vw;
+      sh = vw / targetAspect;
+    }
+    const c = clamp(cx == null ? 0.5 : cx, 0, 1);
+    const sx = clamp(c * vw - sw / 2, 0, vw - sw);
+    const sy = (vh - sh) / 2;
+    return { sx, sy, sw, sh };
+  }
+
+  /** Destination rectangle for "fit" (contain) inside outW:outH, centred. */
+  function containRect(vw, vh, outW, outH) {
+    const scale = Math.min(outW / vw, outH / vh);
+    const w = vw * scale;
+    const h = vh * scale;
+    return { dx: (outW - w) / 2, dy: (outH - h) / 2, dw: w, dh: h };
+  }
+
+  /** Smooth interpolation of a face/crop track [{t,x}] at source time t. */
+  function trackAt(track, t, fallback) {
+    if (!track || !track.length) return fallback == null ? 0.5 : fallback;
+    if (t <= track[0].t) return track[0].x;
+    const last = track[track.length - 1];
+    if (t >= last.t) return last.x;
+    for (let i = 0; i < track.length - 1; i++) {
+      const a = track[i];
+      const b = track[i + 1];
+      if (t >= a.t && t <= b.t) {
+        const k = (t - a.t) / Math.max(EPS, b.t - a.t);
+        const e = k * k * (3 - 2 * k); // smoothstep
+        return a.x + (b.x - a.x) * e;
+      }
+    }
+    return last.x;
+  }
+
+  /** Exponential smoothing for a noisy track. */
+  function smoothTrack(track, alpha) {
+    const a = alpha == null ? 0.35 : alpha;
+    let prev = null;
+    return track.map((p) => {
+      prev = prev == null ? p.x : prev + (p.x - prev) * a;
+      return { t: p.t, x: prev };
+    });
+  }
+
+  /* ---------- beats (music) ---------- */
+
+  /** Onset/beat times in seconds from mono samples. Simple energy-flux peak picking. */
+  function detectBeats(samples, sampleRate, opts) {
+    opts = opts || {};
+    const minGap = opts.minGap != null ? opts.minGap : 0.3;
+    const { rms, win } = computeRms(samples, sampleRate, 10);
+    const n = rms.length;
+    if (n < 10) return [];
+    const flux = new Float32Array(n);
+    for (let i = 1; i < n; i++) flux[i] = Math.max(0, rms[i] - rms[i - 1]);
+    const half = Math.round(0.5 / win);
+    const beats = [];
+    let last = -Infinity;
+    // running mean via prefix sums
+    const pre = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++) pre[i + 1] = pre[i] + flux[i];
+    const sens = opts.sensitivity != null ? opts.sensitivity : 1.6;
+    for (let i = 2; i < n - 2; i++) {
+      const a = Math.max(0, i - half);
+      const b = Math.min(n, i + half);
+      const mean = (pre[b] - pre[a]) / (b - a);
+      const thr = mean * sens + 1e-4;
+      const v = flux[i];
+      if (v > thr && v >= flux[i - 1] && v >= flux[i - 2] && v >= flux[i + 1] && v >= flux[i + 2]) {
+        const t = i * win;
+        if (t - last >= minGap) {
+          beats.push(t);
+          last = t;
+        } else if (beats.length && v > flux[Math.round(last / win)]) {
+          beats[beats.length - 1] = t; // stronger peak inside the gap wins
+          last = t;
+        }
+      }
+    }
+    return beats;
+  }
+
+  /** 1 right on a beat, decaying to 0. beats sorted ascending. */
+  function beatPulse(beats, t, decay) {
+    if (!beats || !beats.length) return 0;
+    const d = decay || 0.14;
+    let lo = 0;
+    let hi = beats.length - 1;
+    let idx = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (beats[mid] <= t) {
+        idx = mid;
+        lo = mid + 1;
+      } else hi = mid - 1;
+    }
+    if (idx < 0) return 0;
+    return Math.exp(-(t - beats[idx]) / d);
+  }
+
+  /* ---------- subject tracking (motion centroid) ---------- */
+
+  /**
+   * Horizontal centre (0..1) of motion between two grayscale frames (Uint8 arrays w*h).
+   * Returns {x, mass} where mass = fraction of pixels that changed. x is null if almost nothing moved.
+   */
+  function motionCentroid(prev, cur, w, h, threshold) {
+    const th = threshold || 18;
+    let sum = 0;
+    let wsum = 0;
+    let count = 0;
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      for (let x = 0; x < w; x++) {
+        const d = Math.abs(cur[row + x] - prev[row + x]);
+        if (d > th) {
+          sum += x * d;
+          wsum += d;
+          count++;
+        }
+      }
+    }
+    const mass = count / (w * h);
+    if (mass < 0.004 || wsum === 0) return { x: null, mass };
+    return { x: clamp(sum / wsum / (w - 1), 0, 1), mass };
+  }
+
+  /* ---------- emojis that match the speech ---------- */
+
+  // [emoji, weight 1..3, "space separated english words"]  (matched exactly, plus simple stems: s / es / ed / ing)
+  const EMOJI_EN = [
+    ['💰', 3, 'money cash income earn earning earnings salary wealth'],
+    ['🤑', 3, 'rich million millions billion billions millionaire billionaire'],
+    ['📈', 3, 'profit profits growth grow growing increase revenue'],
+    ['📉', 2, 'loss losses decrease crash drop decline'],
+    ['💵', 2, 'dollar dollars price pricing'],
+    ['💼', 2, 'business businesses job career work company'],
+    ['🚀', 3, 'startup launch launched rocket scale scaling'],
+    ['🛒', 2, 'sales sale sell selling customer customers store ecommerce'],
+    ['🛍️', 2, 'buy bought shop shopping purchase'],
+    ['🌐', 3, 'website websites online internet com web domain'],
+    ['📱', 2, 'phone phones mobile app apps iphone android'],
+    ['💻', 2, 'computer laptop software code coding programming developer'],
+    ['🤖', 3, 'ai robot robots automation chatgpt'],
+    ['🎬', 2, 'video videos film movie youtube'],
+    ['🎥', 2, 'camera record recording'],
+    ['📸', 2, 'photo photos picture pictures'],
+    ['🎶', 2, 'music song songs sing'],
+    ['❤️', 3, 'love loved loving heart passion'],
+    ['👍', 1, 'like good nice'],
+    ['👏', 2, 'great congratulations bravo'],
+    ['🤩', 3, 'amazing incredible wow unbelievable insane'],
+    ['🔥', 3, 'fire hot awesome fantastic epic'],
+    ['😎', 2, 'cool confident'],
+    ['🏆', 3, 'best win winning won winner champion success successful victory'],
+    ['🎯', 2, 'goal goals target focus aim'],
+    ['💡', 3, 'idea ideas innovation creative tip'],
+    ['🤔', 1, 'think thought wonder question why maybe'],
+    ['🤫', 3, 'secret secrets hidden'],
+    ['😱', 3, 'shock shocked shocking scary terrifying'],
+    ['🤯', 3, 'crazy mindblowing blown'],
+    ['😮', 1, 'surprise surprised surprising'],
+    ['😂', 3, 'funny laugh laughing hilarious joke lol'],
+    ['😊', 2, 'happy smile joy enjoy'],
+    ['😢', 2, 'sad sadness sorry'],
+    ['😭', 2, 'cry crying tears'],
+    ['😡', 2, 'angry anger hate mad'],
+    ['😨', 2, 'fear afraid scared worried anxiety'],
+    ['⚠️', 3, 'danger dangerous warning problem risk careful'],
+    ['❌', 2, 'mistake mistakes wrong fail failure failed never'],
+    ['✅', 2, 'right correct yes done solved proven'],
+    ['🛑', 2, 'stop quit'],
+    ['⏰', 2, 'time hour hours deadline clock'],
+    ['⚡', 2, 'fast quick quickly speed power energy instant'],
+    ['💪', 2, 'strong strength muscle gym fitness workout'],
+    ['🩺', 2, 'health healthy doctor medical'],
+    ['😴', 2, 'sleep tired'],
+    ['🍔', 2, 'food burger pizza hungry'],
+    ['☕', 2, 'coffee tea'],
+    ['💧', 1, 'water'],
+    ['🌍', 2, 'world global country countries earth'],
+    ['🏠', 2, 'home house family'],
+    ['🚗', 2, 'car cars drive driving'],
+    ['✈️', 2, 'travel flight fly flying trip'],
+    ['🎓', 2, 'school college university degree education graduate'],
+    ['📚', 2, 'learn learning study studying book books course'],
+    ['🤝', 2, 'deal partner partnership friend friends trust agreement'],
+    ['👥', 1, 'team people community audience'],
+    ['⭐', 1, 'star stars favorite'],
+    ['🆓', 3, 'free'],
+    ['🆕', 2, 'new brand'],
+    ['👀', 1, 'look watch see eyes notice'],
+    ['🗣️', 1, 'talk speak speaking'],
+    ['🔑', 2, 'key secret-sauce solution answer']
+  ];
+
+  // Bengali: matched as PREFIX (so টাকার / টাকায় also match). Keys shorter than 3 letters must match exactly.
+  const EMOJI_BN = [
+    ['💰', 3, 'টাকা পয়সা আয় ইনকাম বেতন লাখ'],
+    ['🤑', 3, 'ধনী কোটি মিলিয়ন বিলিয়ন'],
+    ['📈', 3, 'লাভ মুনাফা প্রবৃদ্ধি বাড়'],
+    ['📉', 2, 'ক্ষতি লোকসান'],
+    ['💼', 2, 'ব্যবসা চাকরি ক্যারিয়ার কোম্পানি অফিস'],
+    ['🚀', 3, 'স্টার্টআপ লঞ্চ'],
+    ['🛒', 2, 'বিক্রি কাস্টমার ক্রেতা বিক্রেতা'],
+    ['🌐', 3, 'ওয়েবসাইট ইন্টারনেট অনলাইন ডোমেইন'],
+    ['📱', 2, 'মোবাইল ফোন অ্যাপ'],
+    ['💻', 2, 'কম্পিউটার ল্যাপটপ সফটওয়্যার কোডিং প্রোগ্রামিং'],
+    ['🤖', 3, 'এআই রোবট অটোমেশন'],
+    ['🎬', 2, 'ভিডিও সিনেমা ইউটিউব'],
+    ['🎥', 2, 'ক্যামেরা'],
+    ['📸', 2, 'ছবি ফটো'],
+    ['🎶', 2, 'গান সংগীত'],
+    ['❤️', 3, 'ভালোবাস ভালবাস হৃদয় প্রেম'],
+    ['🔥', 3, 'আগুন দারুণ জোস'],
+    ['🤩', 3, 'অসাধারণ অবিশ্বাস্য চমৎকার'],
+    ['🏆', 3, 'সেরা জিত সফল বিজয় চ্যাম্পিয়ন'],
+    ['🎯', 2, 'লক্ষ্য টার্গেট'],
+    ['💡', 3, 'আইডিয়া ধারণা উদ্ভাবন'],
+    ['🤔', 1, 'ভাব প্রশ্ন কেন'],
+    ['🤫', 3, 'গোপন রহস্য'],
+    ['😱', 3, 'আতঙ্ক ভয়ংকর'],
+    ['🤯', 3, 'পাগল অবাক'],
+    ['😂', 3, 'হাসি হাসত হাসছ হাসব মজা'],
+    ['😊', 2, 'খুশি আনন্দ'],
+    ['😢', 2, 'দুঃখ কষ্ট'],
+    ['😭', 2, 'কান্না কাঁদ'],
+    ['😡', 2, 'রাগ ঘৃণা'],
+    ['😨', 2, 'ভয় দুশ্চিন্তা'],
+    ['⚠️', 3, 'বিপদ সমস্যা ঝুঁকি সাবধান সতর্ক'],
+    ['❌', 2, 'ভুল ব্যর্থ ব্যর্থতা'],
+    ['✅', 2, 'সঠিক সমাধান'],
+    ['🛑', 2, 'থামু থামো থামিয়ে'],
+    ['⏰', 2, 'সময় ঘণ্টা ঘন্টা'],
+    ['⚡', 2, 'দ্রুত শক্তি গতি'],
+    ['💪', 2, 'শক্তিশালী ব্যায়াম ফিটনেস'],
+    ['🩺', 2, 'স্বাস্থ্য ডাক্তার চিকিৎসা'],
+    ['😴', 2, 'ঘুম ক্লান্ত'],
+    ['🍔', 2, 'খাবার খিদে বার্গার'],
+    ['☕', 1, 'চা কফি'],
+    ['💧', 1, 'পানি'],
+    ['🌍', 2, 'পৃথিবী দেশ বিশ্ব'],
+    ['🏠', 2, 'বাড়ি ঘর পরিবার'],
+    ['🚗', 2, 'গাড়ি'],
+    ['✈️', 2, 'ভ্রমণ ফ্লাইট'],
+    ['🎓', 2, 'স্কুল কলেজ বিশ্ববিদ্যালয় শিক্ষা'],
+    ['📚', 2, 'শিখ শেখ বই কোর্স পড়াশোনা'],
+    ['🤝', 2, 'বন্ধু চুক্তি পার্টনার বিশ্বাস'],
+    ['👥', 1, 'মানুষ দল কমিউনিটি'],
+    ['🆓', 3, 'ফ্রি বিনামূল্যে'],
+    ['🆕', 2, 'নতুন'],
+    ['👀', 1, 'দেখুন দেখো দেখে']
+  ];
+
+  let _emojiEn = null;
+  let _emojiBn = null;
+  function buildEmojiMaps() {
+    if (_emojiEn) return;
+    _emojiEn = Object.create(null);
+    for (const [e, w, words] of EMOJI_EN) for (const k of words.split(' ')) if (k && !_emojiEn[k]) _emojiEn[k] = [e, w];
+    _emojiBn = [];
+    for (const [e, w, words] of EMOJI_BN) for (const k of words.split(' ')) if (k) _emojiBn.push([k, e, w]);
+    _emojiBn.sort((a, b) => b[0].length - a[0].length); // longest prefix first
+  }
+
+  /** -> [emoji, weight] or null */
+  function emojiForWord(word) {
+    buildEmojiMaps();
+    const n = normalizeWord(word);
+    if (!n) return null;
+    if (/[ঀ-৿]/.test(n)) {
+      for (const [k, e, w] of _emojiBn) {
+        if (n === k || (k.length >= 3 && n.startsWith(k))) return [e, w];
+      }
+      return null;
+    }
+    if (_emojiEn[n]) return _emojiEn[n];
+    const stems = [];
+    if (n.endsWith('ies')) stems.push(n.slice(0, -3) + 'y');
+    if (n.endsWith('es')) stems.push(n.slice(0, -2));
+    if (n.endsWith('s')) stems.push(n.slice(0, -1));
+    if (n.endsWith('ed')) stems.push(n.slice(0, -2), n.slice(0, -1));
+    if (n.endsWith('ing')) stems.push(n.slice(0, -3), n.slice(0, -3) + 'e');
+    for (const st of stems) if (st.length >= 3 && _emojiEn[st]) return _emojiEn[st];
+    return null;
+  }
+
+  /**
+   * Give each caption group (at most) one emoji, tied to the time its keyword is spoken.
+   * minGap: minimum seconds between two emojis. Groups with emojiManual are respected and never changed.
+   * Mutates groups: g.emoji (string, '' = none), g.emojiAt (output seconds).
+   */
+  function assignEmojis(groups, opts) {
+    opts = opts || {};
+    const minGap = opts.minGap != null ? opts.minGap : 3;
+    const sameGap = Math.max(minGap, 6);
+    const cands = [];
+    const taken = [];
+    groups.forEach((g, gi) => {
+      if (g.emojiManual) {
+        if (g.emoji) taken.push({ t: g.emojiAt != null ? g.emojiAt : g.start, e: g.emoji });
+        return;
+      }
+      g.emoji = '';
+      let best = null;
+      for (const w of g.words) {
+        const m = emojiForWord(w.text);
+        if (m && (!best || m[1] > best.w)) best = { e: m[0], w: m[1], t: w.start };
+      }
+      if (best) cands.push({ gi, e: best.e, w: best.w, t: best.t });
+    });
+    cands.sort((a, b) => b.w - a.w || a.t - b.t);
+    for (const c of cands) {
+      const clash = taken.some((x) => Math.abs(x.t - c.t) < (x.e === c.e ? sameGap : minGap));
+      if (clash) continue;
+      taken.push({ t: c.t, e: c.e });
+      groups[c.gi].emoji = c.e;
+      groups[c.gi].emojiAt = c.t;
+    }
+    return groups.filter((g) => g.emoji).length;
+  }
+
+  /* ---------- transitions at cuts ---------- */
+
+  const TRANS_ORDER = ['zoom', 'whip', 'flash', 'glitch'];
+
+  /**
+   * Which cuts get a transition. timeline = buildTimeline(segments).
+   * Returns an array (same length as timeline) with null or a type for segment i (played right after the cut into i).
+   * style: auto | zoom | whip | flash | glitch | none
+   * where: 'big' (only real jumps in the source) | 'all'
+   */
+  function planTransitions(timeline, opts) {
+    opts = opts || {};
+    const style = opts.style || 'auto';
+    const out = new Array(timeline.length).fill(null);
+    if (style === 'none') return out;
+    const big = (opts.where || 'big') === 'big';
+    const minGap = opts.minGap != null ? opts.minGap : big ? 0.9 : 0.05;
+    const minSpacing = opts.minSpacing != null ? opts.minSpacing : big ? 2.5 : 1.0;
+    const minLen = opts.minLen != null ? opts.minLen : 0.6;
+    let lastOut = -Infinity;
+    let k = 0;
+    for (let i = 1; i < timeline.length; i++) {
+      const gap = timeline[i].start - timeline[i - 1].end;
+      const len = timeline[i].outEnd - timeline[i].outStart;
+      if (gap < minGap || len < minLen) continue;
+      if (timeline[i].outStart - lastOut < minSpacing) continue;
+      out[i] = style === 'auto' ? TRANS_ORDER[k++ % TRANS_ORDER.length] : style;
+      lastOut = timeline[i].outStart;
+    }
+    return out;
+  }
+
+  function easeInOutCubic(x) {
+    x = clamp(x, 0, 1);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  }
+  function easeOutBack(x) {
+    x = clamp(x, 0, 1);
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  }
+
+  function clamp(v, a, b) {
+    return Math.min(b, Math.max(a, v));
+  }
+
+  return {
+    computeRms, toDb, percentile, adaptiveThreshold, detectSpeechSegments, mergeSegments,
+    subtractRanges, totalDuration, buildTimeline, sourceToOut, outToSource,
+    DEFAULT_FILLERS, normalizeWord, parseFillerList, isFiller, chunksToWords, spreadPhraseWords,
+    fillerRanges, mapWordsToTimeline, mapWordsFromTimeline, groupWords, activeCaption, fmtTime, parseTime, parseSRT, toSRT,
+    pickBestWindow, coverRect, containRect, trackAt, smoothTrack, detectBeats, beatPulse, motionCentroid, emojiForWord, assignEmojis, planTransitions, easeInOutCubic, easeOutBack, clamp
+  };
+});
+
+</script>
+<script>
+/* mp4mux.js — minimal MP4 (ISO BMFF) writer for WebCodecs output. H.264 video + AAC or Opus audio.
+   Mp4Mux.build({ width, height, fps, video:{ avcC:Uint8Array, samples:[{data,key}] },
+                  audio:{ codec:'aac'|'opus', sampleRate, channels, description:Uint8Array, preSkip, samples:[{data,dur}] } }) -> Uint8Array
+   dur = sample duration in audio-timescale units (= samples at sampleRate). Video and audio are both optional. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Mp4Mux = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const enc = (s) => Array.from(s).map((c) => c.charCodeAt(0));
+  const u8 = (...a) => Uint8Array.from(a);
+  const u16 = (n) => u8((n >>> 8) & 255, n & 255);
+  const u32 = (n) => u8((n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255);
+  function cat(parts) {
+    let n = 0;
+    for (const p of parts) n += p.length;
+    const out = new Uint8Array(n);
+    let o = 0;
+    for (const p of parts) { out.set(p, o); o += p.length; }
+    return out;
+  }
+  function box(type, ...payload) {
+    const body = cat(payload.map((p) => (Array.isArray(p) ? Uint8Array.from(p) : p)));
+    return cat([u32(8 + body.length), Uint8Array.from(enc(type)), body]);
+  }
+  const full = (type, version, flags, ...payload) => box(type, u8(version, (flags >> 16) & 255, (flags >> 8) & 255, flags & 255), ...payload);
+  const zeros = (n) => new Uint8Array(n);
+  const MATRIX = cat([u32(0x00010000), u32(0), u32(0), u32(0), u32(0x00010000), u32(0), u32(0), u32(0), u32(0x40000000)]);
+
+  function stbl(entry, samples, timescaleDur, keyIdx, chunkOffset) {
+    // stts: run-length of durations
+    const runs = [];
+    for (const d of timescaleDur) {
+      const last = runs[runs.length - 1];
+      if (last && last[1] === d) last[0]++; else runs.push([1, d]);
+    }
+    const stts = full('stts', 0, 0, u32(runs.length), ...runs.map((r) => cat([u32(r[0]), u32(r[1])])));
+    const stsc = full('stsc', 0, 0, u32(1), u32(1), u32(samples.length), u32(1));
+    const stsz = full('stsz', 0, 0, u32(0), u32(samples.length), ...samples.map((s) => u32(s.data.length)));
+    const stco = full('stco', 0, 0, u32(1), u32(chunkOffset));
+    const parts = [full('stsd', 0, 0, u32(1), entry), stts];
+    if (keyIdx) parts.push(full('stss', 0, 0, u32(keyIdx.length), ...keyIdx.map((i) => u32(i + 1))));
+    parts.push(stsc, stsz, stco);
+    return box('stbl', ...parts);
+  }
+
+  function esds(asc, trackId) {
+    const dsi = cat([u8(0x05, asc.length), asc]);
+    const dcd = cat([u8(0x04, 13 + dsi.length, 0x40, 0x15, 0, 0, 0), u32(0), u32(0), dsi]);
+    const sl = u8(0x06, 0x01, 0x02);
+    const es = cat([u8(0x03, 3 + dcd.length + sl.length, (trackId >> 8) & 255, trackId & 255, 0), dcd, sl]);
+    return full('esds', 0, 0, es);
+  }
+
+  function build(o) {
+    const fps = o.fps || 30;
+    const V = o.video && o.video.samples.length ? o.video : null;
+    const A = o.audio && o.audio.samples.length ? o.audio : null;
+    const vTs = fps * 100; // video timescale
+    const vDur = V ? V.samples.length * 100 : 0;
+    const aTs = A ? A.sampleRate : 1000;
+    const aDurs = A ? A.samples.map((s) => s.dur) : [];
+    const aDur = aDurs.reduce((x, y) => x + y, 0);
+    const movieMs = Math.round(Math.max(V ? (vDur / vTs) * 1000 : 0, A ? (aDur / aTs) * 1000 : 0));
+
+    const ftyp = box('ftyp', enc('isom'), u32(512), enc('isom'), enc('iso2'), enc('avc1'), enc('mp41'));
+    const vBytes = V ? V.samples.reduce((n, s) => n + s.data.length, 0) : 0;
+    const aBytes = A ? A.samples.reduce((n, s) => n + s.data.length, 0) : 0;
+    const mdatHeader = 8;
+    const mdatStart = ftyp.length + mdatHeader;
+    const vOffset = mdatStart;
+    const aOffset = mdatStart + vBytes;
+
+    const tracks = [];
+    let nextId = 1;
+    if (V) {
+      const id = nextId++;
+      const entry = box('avc1', zeros(6), u16(1), zeros(16), u16(o.width), u16(o.height), u32(0x00480000), u32(0x00480000), u32(0), u16(1), zeros(32), u16(0x18), u16(0xffff), box('avcC', V.avcC));
+      const keys = [];
+      V.samples.forEach((s, i) => { if (s.key) keys.push(i); });
+      const st = stbl(entry, V.samples, V.samples.map(() => 100), keys, vOffset);
+      const tkhd = full('tkhd', 0, 3, u32(0), u32(0), u32(id), u32(0), u32(Math.round((vDur / vTs) * 1000)), zeros(8), u16(0), u16(0), u16(0), u16(0), MATRIX, u32(o.width << 16), u32(o.height << 16));
+      const mdhd = full('mdhd', 0, 0, u32(0), u32(0), u32(vTs), u32(vDur), u16(0x55c4), u16(0));
+      const hdlr = full('hdlr', 0, 0, u32(0), enc('vide'), zeros(12), u8(...enc('VideoHandler'), 0));
+      const minf = box('minf', full('vmhd', 0, 1, zeros(8)), box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1))), st);
+      tracks.push(box('trak', tkhd, box('mdia', mdhd, hdlr, minf)));
+    }
+    if (A) {
+      const id = nextId++;
+      const head = [zeros(6), u16(1), zeros(8), u16(A.channels || 2), u16(16), u16(0), u16(0), u32((A.sampleRate << 16) >>> 0)];
+      let entry;
+      if (A.codec === 'opus') {
+        const dops = box('dOps', u8(0, A.channels || 2), u16(A.preSkip != null ? A.preSkip : 312), u32(A.sampleRate), u16(0), u8(0));
+        entry = box('Opus', ...head, dops);
+      } else {
+        entry = box('mp4a', ...head, esds(A.description, id));
+      }
+      const st = stbl(entry, A.samples, aDurs, null, aOffset);
+      const tkhd = full('tkhd', 0, 3, u32(0), u32(0), u32(id), u32(0), u32(Math.round((aDur / aTs) * 1000)), zeros(8), u16(0), u16(0), u16(0x0100), u16(0), MATRIX, u32(0), u32(0));
+      const mdhd = full('mdhd', 0, 0, u32(0), u32(0), u32(aTs), u32(aDur), u16(0x55c4), u16(0));
+      const hdlr = full('hdlr', 0, 0, u32(0), enc('soun'), zeros(12), u8(...enc('SoundHandler'), 0));
+      const minf = box('minf', full('smhd', 0, 0, zeros(4)), box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1))), st);
+      tracks.push(box('trak', tkhd, box('mdia', mdhd, hdlr, minf)));
+    }
+    const mvhd = full('mvhd', 0, 0, u32(0), u32(0), u32(1000), u32(movieMs), u32(0x00010000), u16(0x0100), zeros(10), MATRIX, zeros(24), u32(nextId));
+    const moov = box('moov', mvhd, ...tracks);
+    const mdat = cat([u32(mdatHeader + vBytes + aBytes), Uint8Array.from(enc('mdat')), ...(V ? V.samples.map((s) => s.data) : []), ...(A ? A.samples.map((s) => s.data) : [])]);
+    return cat([ftyp, mdat, moov]);
+  }
+
+  return { build };
+});
+
+</script>
+<script>
+/* musicgen.js — royalty-free background music made on the device with WebAudio (no files, no copyright).
+   MusicGen.STYLES -> {id:{label,...}};  await MusicGen.render(styleId, seconds) -> { buffer:AudioBuffer, beats:number[], name } */
+(function (root, factory) { root.MusicGen = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const SR = 44100;
+  const hz = (semi) => 440 * Math.pow(2, semi / 12); // semitones relative to A4
+  // chords as [root, ...intervals]; semitones relative to A (A=0)
+  const STYLES = {
+    lofi: { label: 'লো-ফাই চিল', bpm: 78, swing: 0.1, prog: [[-3, 0, 3, 7, 10], [-7, 0, 4, 7, 11], [-5, 0, 3, 7, 10], [-8, 0, 4, 7, 10]], drums: 'lofi', lead: 'soft', pad: 0.5, bass: 'half' },
+    upbeat: { label: 'আপবিট পপ', bpm: 112, swing: 0, prog: [[0, 0, 4, 7], [-5, 0, 4, 7], [-3, 0, 3, 7], [-7, 0, 4, 7]], drums: 'pop', lead: 'arp', pad: 0.3, bass: 'eighth' },
+    energy: { label: 'এনার্জি / হাইপ', bpm: 128, swing: 0, prog: [[-3, 0, 3, 7], [-5, 0, 4, 7], [0, 0, 3, 7], [-7, 0, 4, 7]], drums: 'edm', lead: 'pluck', pad: 0.25, bass: 'offbeat' },
+    cinema: { label: 'সিনেমাটিক', bpm: 90, swing: 0, prog: [[-3, 0, 3, 7], [-7, 0, 4, 7], [-5, 0, 3, 7], [0, 0, 3, 7]], drums: 'cinema', lead: 'none', pad: 1, bass: 'whole' }
+  };
+
+  function noiseBuf(ctx, dur) {
+    const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate);
+    const d = b.getChannelData(0);
+    let s = 12345;
+    for (let i = 0; i < d.length; i++) { s = (s * 1664525 + 1013904223) >>> 0; d[i] = (s / 4294967296) * 2 - 1; }
+    return b;
+  }
+  function env(g, t, a, peak, d) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+  }
+  function kick(ctx, out, t, vol) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+    env(g, t, 0.003, vol, 0.28);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.35);
+  }
+  function snare(ctx, out, nb, t, vol) {
+    const s = ctx.createBufferSource(); s.buffer = nb;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.8;
+    const g = ctx.createGain(); env(g, t, 0.002, vol, 0.16);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + 0.25);
+  }
+  function hat(ctx, out, nb, t, vol, open) {
+    const s = ctx.createBufferSource(); s.buffer = nb;
+    const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
+    const g = ctx.createGain(); env(g, t, 0.001, vol, open ? 0.18 : 0.04);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + 0.25);
+  }
+  function tone(ctx, out, type, f, t, a, peak, d, lp) {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.value = f;
+    const g = ctx.createGain(); env(g, t, a, peak, d);
+    let node = o;
+    if (lp) { const fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; o.connect(fl); node = fl; }
+    node.connect(g); g.connect(out); o.start(t); o.stop(t + a + d + 0.05);
+  }
+
+  async function render(styleId, seconds) {
+    const st = STYLES[styleId] || STYLES.lofi;
+    const beat = 60 / st.bpm;
+    const bar = beat * 4;
+    const bars = Math.max(4, Math.round((seconds || 32) / bar / 4) * 4); // whole 4-bar phrases so the loop point is clean
+    const len = bars * bar;
+    const ctx = new OfflineAudioContext(2, Math.ceil(len * SR), SR);
+    const master = ctx.createGain(); master.gain.value = 0.8;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
+    master.connect(comp); comp.connect(ctx.destination);
+    const nb = noiseBuf(ctx, 0.4);
+    const beats = [];
+    for (let bi = 0; bi < bars; bi++) {
+      const t0 = bi * bar;
+      const chord = st.prog[bi % st.prog.length];
+      const root = chord[0];
+      // pad
+      for (let k = 1; k < chord.length; k++) {
+        tone(ctx, master, 'triangle', hz(chord[k] + root), t0, bar * 0.25, 0.05 * st.pad, bar * 0.95, 1400);
+        tone(ctx, master, 'triangle', hz(chord[k] + root) * 1.004, t0, bar * 0.25, 0.04 * st.pad, bar * 0.95, 1400);
+      }
+      for (let b = 0; b < 4; b++) {
+        const t = t0 + b * beat;
+        beats.push(t);
+        // drums
+        if (st.drums === 'lofi') {
+          if (b === 0 || b === 2) kick(ctx, master, t + (b === 2 ? beat * 0.5 * st.swing : 0), 0.7);
+          if (b === 1 || b === 3) snare(ctx, master, nb, t, 0.25);
+          hat(ctx, master, nb, t, 0.1, false); hat(ctx, master, nb, t + beat * (0.5 + st.swing), 0.07, false);
+        } else if (st.drums === 'pop') {
+          if (b === 0 || b === 2) kick(ctx, master, t, 0.85);
+          if (b === 1 || b === 3) snare(ctx, master, nb, t, 0.4);
+          hat(ctx, master, nb, t, 0.12, false); hat(ctx, master, nb, t + beat / 2, 0.14, true);
+        } else if (st.drums === 'edm') {
+          kick(ctx, master, t, 0.95);
+          if (b === 1 || b === 3) snare(ctx, master, nb, t, 0.45);
+          hat(ctx, master, nb, t + beat / 2, 0.16, true);
+          hat(ctx, master, nb, t + beat / 4, 0.06, false); hat(ctx, master, nb, t + beat * 0.75, 0.06, false);
+        } else if (st.drums === 'cinema') {
+          if (b === 0) kick(ctx, master, t, 0.9);
+          if (b === 2 && bi % 2 === 1) kick(ctx, master, t, 0.6);
+          if (b === 3 && bi % 4 === 3) { snare(ctx, master, nb, t, 0.35); snare(ctx, master, nb, t + beat / 2, 0.3); }
+        }
+        // bass
+        const bf = hz(root - 24);
+        if (st.bass === 'half' && (b === 0 || b === 2)) tone(ctx, master, 'sine', bf, t, 0.01, 0.55, beat * 1.8, 400);
+        else if (st.bass === 'eighth') { tone(ctx, master, 'triangle', bf, t, 0.005, 0.45, beat * 0.4, 500); tone(ctx, master, 'triangle', bf, t + beat / 2, 0.005, 0.4, beat * 0.4, 500); }
+        else if (st.bass === 'offbeat') tone(ctx, master, 'sawtooth', bf, t + beat / 2, 0.005, 0.32, beat * 0.35, 380);
+        else if (st.bass === 'whole' && b === 0) tone(ctx, master, 'sine', bf, t, 0.3, 0.6, bar * 0.95, 300);
+        // lead
+        if (st.lead === 'arp') {
+          const n1 = chord[1 + (b % (chord.length - 1))] + root + 12, n2 = chord[1 + ((b + 2) % (chord.length - 1))] + root + 12;
+          tone(ctx, master, 'square', hz(n1), t, 0.004, 0.09, beat * 0.3, 2500);
+          tone(ctx, master, 'square', hz(n2), t + beat / 2, 0.004, 0.08, beat * 0.3, 2500);
+        } else if (st.lead === 'pluck') {
+          for (let q = 0; q < 4; q++) {
+            const n = chord[1 + ((b * 4 + q) % (chord.length - 1))] + root + 12;
+            tone(ctx, master, 'sawtooth', hz(n), t + (q * beat) / 4, 0.002, 0.07, beat * 0.2, 3200);
+          }
+        } else if (st.lead === 'soft' && (b === 1 || b === 3) && bi % 2 === 0) {
+          tone(ctx, master, 'sine', hz(chord[1 + (bi % 3)] + root + 12), t, 0.02, 0.18, beat * 1.4, 1800);
+        }
+      }
+    }
+    const buffer = await ctx.startRendering();
+    return { buffer, beats, name: st.label + ' (অ্যাপে বানানো)' };
+  }
+  return { STYLES, render };
+});
+
+</script>
+<script>
+/* app.js — UI, analysis pipeline, canvas renderer, preview and export. Logic lives in lib.js. */
+(function () {
+  'use strict';
+  const L = window.ShortsLib;
+  const $ = (id) => document.getElementById(id);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const AC = window.AudioContext || window.webkitAudioContext;
+
+  const S = {
+    file: null, url: null, video: null, duration: 0, vw: 0, vh: 0,
+    audio16: null, rms: null, win: 0.05, noiseDb: -60, speechDb: -20, energyPrefix: null,
+    srtChunks: null, trCache: {},
+    segments: [], timeline: [], total: 0, words: [], groups: [], track: [],
+    music: null,
+    ac: null, vsrc: null, vgain: null, mgain: null, master: null, recDest: null, musicNode: null, speakersOn: true,
+    trans: [], prevFor: -1, renderLock: false,
+    ready: false, busy: false, playing: false, cancel: false, curOut: 0, worker: null
+  };
+
+  /* ---------- small UI helpers ---------- */
+  function log(msg) {
+    const el = $('log');
+    el.textContent += new Date().toLocaleTimeString() + '  ' + msg + '\n';
+    el.scrollTop = el.scrollHeight;
+  }
+  function setStatus(text, kind) {
+    const el = $('status');
+    el.textContent = text;
+    el.className = 'status' + (kind ? ' ' + kind : '');
+    log(text);
+  }
+  function showProgress(frac, text) {
+    $('progressWrap').classList.remove('hidden');
+    $('bar').style.width = Math.round(L.clamp(frac, 0, 1) * 100) + '%';
+    $('progressText').textContent = text || '';
+  }
+  function hideProgress() {
+    $('progressWrap').classList.add('hidden');
+  }
+  function fmt(t) {
+    t = Math.max(0, t || 0);
+    const m = Math.floor(t / 60);
+    const s = Math.floor(t % 60);
+    return m + ':' + String(s).padStart(2, '0');
+  }
+  function updateTime() {
+    $('time').textContent = fmt(S.curOut) + ' / ' + fmt(S.total);
+    if (S.total > 0) $('scrub').value = Math.round((S.curOut / S.total) * 1000);
+  }
+  function setBusy(b) {
+    S.busy = b;
+    $('run').disabled = b || !S.video;
+    $('all').disabled = b || !S.video;
+    $('export').disabled = b || !S.ready;
+    $('srtBtn').disabled = b || !S.groups.length;
+    $('play').disabled = b || !S.video;
+    $('scrub').disabled = b || !S.video;
+  }
+  function opt() {
+    return {
+      silence: $('optSilence').checked,
+      sens: +$('sens').value / 100,
+      gap: +$('gap').value / 100,
+      filler: $('optFiller').checked,
+      fillers: L.parseFillerList($('fillers').value),
+      best: $('optBest').checked,
+      maxLen: +$('maxLen').value,
+      whisper: $('optWhisper').checked,
+      model: $('model').value,
+      lang: $('lang').value,
+      capWords: +$('capWords').value,
+      track: $('optTrack').value,
+      punch: $('optPunch').checked,
+      beat: $('optBeat').checked
+    };
+  }
+
+  /* ---------- file loading ---------- */
+  async function loadFile(file) {
+    if (!file) return;
+    if (S.playing) await stopPlayback();
+    teardownMedia();
+    S.file = file;
+    S.url = URL.createObjectURL(file);
+    S.ready = false;
+    S.groups = []; S.words = []; S.segments = []; S.track = []; S.trCache = {}; S.srtChunks = null; S.trans = []; S.prevFor = -1;
+    renderCapList();
+    setBusy(true);
+    setStatus('ভিডিও খোলা হচ্ছে…');
+    try {
+      const v = document.createElement('video');
+      v.preload = 'auto';
+      v.playsInline = true;
+      v.src = S.url;
+      await new Promise((res, rej) => {
+        v.onloadedmetadata = res;
+        v.onerror = () => rej(new Error('এই ভিডিও ব্রাউজারে খোলা যাচ্ছে না। MP4 (H.264) বা WebM ব্যবহার করুন।'));
+      });
+      if (!isFinite(v.duration)) {
+        // MediaRecorder-made webm files report Infinity until seeked to the end
+        v.currentTime = 1e7;
+        await new Promise((r) => (v.ontimeupdate = r));
+        v.ontimeupdate = null;
+        v.currentTime = 0;
+      }
+      S.video = v;
+      S.duration = v.duration;
+      S.vw = v.videoWidth;
+      S.vh = v.videoHeight;
+      if (!S.vw || !S.vh) throw new Error('এই ফাইলে ভিডিও ট্র্যাক পাওয়া যায়নি।');
+      await decodeAudio(file);
+      S.segments = [{ start: 0, end: S.duration }];
+      S.timeline = L.buildTimeline(S.segments);
+      S.total = S.duration;
+      S.curOut = 0;
+      $('empty').classList.add('hidden');
+      $('fileinfo').textContent = file.name + ' · ' + S.vw + '×' + S.vh + ' · ' + fmt(S.duration) + ' · ' + (file.size / 1048576).toFixed(1) + ' MB';
+      await showAt(0);
+      setStatus('ভিডিও লোড হয়েছে। সেটিংস দেখে "অটো এডিট শুরু" চাপুন।', 'ok');
+    } catch (e) {
+      console.error(e);
+      setStatus('❌ ' + (e.message || e), 'err');
+      S.video = null;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function teardownMedia() {
+    if (S.url) URL.revokeObjectURL(S.url);
+    S.url = null;
+    if (S.vsrc) { try { S.vsrc.disconnect(); } catch (e) {} S.vsrc = null; }
+    S.video = null;
+    S.audio16 = null;
+  }
+
+  async function decodeAudio(file) {
+    S.audio16 = null;
+    S.rms = null;
+    try {
+      const ac = new AC();
+      const buf = await ac.decodeAudioData(await file.arrayBuffer());
+      let mono = new Float32Array(buf.length);
+      for (let c = 0; c < buf.numberOfChannels; c++) {
+        const d = buf.getChannelData(c);
+        for (let i = 0; i < d.length; i++) mono[i] += d[i] / buf.numberOfChannels;
+      }
+      let sr = buf.sampleRate;
+      if (sr !== 16000) {
+        const off = new OfflineAudioContext(1, Math.ceil((buf.duration * 16000)), 16000);
+        const mb = off.createBuffer(1, mono.length, sr);
+        mb.copyToChannel(mono, 0);
+        const src = off.createBufferSource();
+        src.buffer = mb;
+        src.connect(off.destination);
+        src.start();
+        const r = await off.startRendering();
+        mono = r.getChannelData(0).slice();
+        sr = 16000;
+      }
+      ac.close();
+      S.audio16 = mono;
+      const { rms, win } = L.computeRms(mono, 16000, 50);
+      S.rms = rms;
+      S.win = win;
+      const th = L.adaptiveThreshold(rms, 0.4);
+      S.noiseDb = th.noiseDb;
+      S.speechDb = th.speechDb;
+      const range = Math.max(1, S.speechDb - S.noiseDb);
+      const pre = new Float64Array(rms.length + 1);
+      for (let i = 0; i < rms.length; i++) pre[i + 1] = pre[i] + L.clamp((L.toDb(rms[i]) - S.noiseDb) / range, 0, 1);
+      S.energyPrefix = pre;
+      log('অডিও ডিকোড হয়েছে: ' + (mono.length / 16000).toFixed(1) + 's');
+    } catch (e) {
+      log('অডিও ডিকোড হয়নি (' + (e.message || e) + ') — ভিডিওতে অডিও নেই ধরে নিচ্ছি');
+      S.audio16 = null;
+      S.rms = null;
+      S.energyPrefix = null;
+    }
+  }
+
+  function energyOf(a, b) {
+    if (!S.energyPrefix) return 0.5;
+    const n = S.energyPrefix.length - 1;
+    const i = L.clamp(Math.floor(a / S.win), 0, n);
+    const j = L.clamp(Math.ceil(b / S.win), i + 1, n);
+    if (j <= i) return 0.5;
+    return (S.energyPrefix[j] - S.energyPrefix[i]) / (j - i);
+  }
+
+  /* ---------- Whisper ---------- */
+  function transcribe(audio, model, language) {
+    return new Promise((resolve, reject) => {
+      let w;
+      try {
+        const inline = document.getElementById('worker-src');
+        w = inline
+          ? new Worker(URL.createObjectURL(new Blob([inline.textContent], { type: 'text/javascript' })), { type: 'module' })
+          : new Worker('whisper-worker.js', { type: 'module' });
+      } catch (e) {
+        reject(new Error('ওয়ার্কার চালু করা যায়নি: ' + e.message));
+        return;
+      }
+      S.worker = w;
+      S.workerAbort = () => { try { w.terminate(); } catch (e) {} S.worker = null; S.workerAbort = null; reject(new Error('বাতিল করা হয়েছে')); };
+      const files = {};
+      w.onmessage = (ev) => {
+        const d = ev.data;
+        if (d.type === 'progress') {
+          files[d.file] = d.progress || 0;
+          const vals = Object.values(files);
+          const avg = vals.reduce((a, b) => a + b, 0) / vals.length / 100;
+          showProgress(avg, 'মডেল নামছে… ' + Math.round(avg * 100) + '%');
+        } else if (d.type === 'status') {
+          showProgress(0.02, d.text);
+          log(d.text);
+        } else if (d.type === 'done') {
+          w.terminate();
+          S.worker = null;
+          S.workerAbort = null;
+          resolve(d);
+        } else if (d.type === 'error') {
+          w.terminate();
+          S.worker = null;
+          S.workerAbort = null;
+          reject(new Error(d.message));
+        }
+      };
+      w.onerror = (ev) => {
+        w.terminate();
+        S.worker = null;
+        S.workerAbort = null;
+        reject(new Error(ev.message || 'ওয়ার্কার চালু হয়নি (ইন্টারনেট বা ব্রাউজার সাপোর্ট)'));
+      };
+      w.postMessage({ type: 'transcribe', audio, model, language }, [audio.buffer]);
+    });
+  }
+
+  function concatAudio(segs) {
+    const sr = 16000;
+    let total = 0;
+    const parts = segs.map((s) => {
+      const a = Math.max(0, Math.round(s.start * sr));
+      const b = Math.min(S.audio16.length, Math.round(s.end * sr));
+      total += Math.max(0, b - a);
+      return [a, b];
+    });
+    const out = new Float32Array(total);
+    let o = 0;
+    for (const [a, b] of parts) {
+      out.set(S.audio16.subarray(a, b), o);
+      o += b - a;
+    }
+    return out;
+  }
+
+  function readSrtText(text) {
+    let t = String(text || '');
+    if (/^﻿?WEBVTT/.test(t)) {
+      t = t.replace(/(^|\s)(\d{2}):(\d{2})\.(\d{3})/g, '$100:$2:$3,$4');
+    }
+    return L.parseSRT(t.replace(/^﻿/, ''));
+  }
+
+  /* ---------- subject tracking ---------- */
+  async function computeTrack(segs, o) {
+    const v = S.video;
+    const step = 0.33;
+    const times = [];
+    for (const s of segs) for (let t = s.start; t < s.end; t += step) times.push(t);
+    if (!times.length) return [];
+    const w = 96;
+    const h = Math.max(24, Math.round((w * S.vh) / S.vw));
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    const grab = () => {
+      cx.drawImage(v, 0, 0, w, h);
+      const d = cx.getImageData(0, 0, w, h).data;
+      const g = new Uint8Array(w * h);
+      for (let i = 0; i < g.length; i++) g[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8;
+      return g;
+    };
+    let fd = null;
+    if ('FaceDetector' in window) {
+      try { fd = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 }); } catch (e) { fd = null; }
+    }
+    const raw = [];
+    let last = null;
+    await showChain;
+    S.renderLock = true;
+    try {
+    for (let i = 0; i < times.length; i++) {
+      if (S.cancel) throw new Error('বাতিল করা হয়েছে');
+      const t = times[i];
+      await seekTo(t);
+      let x = null;
+      if (fd) {
+        try {
+          const faces = await fd.detect(v);
+          if (faces && faces.length) x = (faces[0].boundingBox.x + faces[0].boundingBox.width / 2) / S.vw;
+        } catch (e) { fd = null; }
+      }
+      if (x == null && !fd) {
+        const g1 = grab();
+        await seekTo(Math.min(S.duration - 0.05, t + 0.2));
+        const g2 = grab();
+        const m = L.motionCentroid(g1, g2, w, h);
+        x = m.x;
+      }
+      if (x != null) last = last == null ? x : last * 0.3 + x * 0.7;
+      raw.push({ t, x: last });
+      if (i % 5 === 0) showProgress(0.55 + 0.35 * (i / times.length), 'বিষয়বস্তু ট্র্যাক হচ্ছে…');
+    }
+    } finally {
+      S.renderLock = false;
+    }
+    const firstVal = raw.find((p) => p.x != null);
+    const fallback = firstVal ? firstVal.x : 0.5;
+    const filled = raw.map((p) => ({ t: p.t, x: p.x == null ? fallback : p.x }));
+    return filled;
+  }
+
+  /* ---------- analysis pipeline ---------- */
+  async function analyze() {
+    if (!S.video || S.busy) return;
+    const o = opt();
+    S.cancel = false;
+    setBusy(true);
+    if (S.playing) await stopPlayback();
+    $('cancel').classList.remove('hidden');
+    S.ready = false;
+    let warn = '';
+    try {
+      showProgress(0.03, 'চুপ অংশ খোঁজা হচ্ছে…');
+      await sleep(20);
+      let speech;
+      if (o.silence && S.rms) {
+        const r = L.detectSpeechSegments(S.rms, S.win, S.duration, { sensitivity: o.sens, minSilence: o.gap });
+        speech = r.segments;
+        if (!r.threshold.hasSilence) log('অডিওতে স্পষ্ট নীরবতা নেই — পুরো ভিডিও রাখা হচ্ছে');
+        if (!speech.length) { speech = [{ start: 0, end: S.duration }]; warn += ' কোনো কথা ধরা পড়েনি, পুরো ভিডিও রাখা হয়েছে।'; }
+      } else {
+        speech = [{ start: 0, end: S.duration }];
+        if (o.silence && !S.rms) warn += ' অডিও নেই, তাই চুপ কাটা হয়নি।';
+      }
+      log('কথার অংশ: ' + speech.length + ' টি, মোট ' + L.totalDuration(speech).toFixed(1) + 's');
+
+      // words
+      let words = [];
+      if (S.srtChunks) {
+        showProgress(0.2, 'SRT পড়া হচ্ছে…');
+        words = L.spreadPhraseWords(S.srtChunks, S.duration);
+      } else if (o.whisper && S.audio16) {
+        const key = [o.model, o.lang, JSON.stringify(speech.map((s) => [+s.start.toFixed(2), +s.end.toFixed(2)]))].join('|');
+        if (S.trCache[key]) {
+          words = S.trCache[key];
+          log('আগের ট্রান্সক্রিপশন ব্যবহার করা হচ্ছে');
+        } else {
+          try {
+            showProgress(0.1, 'Whisper চালু হচ্ছে…');
+            const audio = concatAudio(speech);
+            const res = await transcribe(audio, o.model, o.lang);
+            if (S.cancel) throw new Error('বাতিল করা হয়েছে');
+            const tl0 = L.buildTimeline(speech);
+            const catDur = L.totalDuration(speech);
+            const rawWords = res.phrase ? L.spreadPhraseWords(res.chunks, catDur) : L.chunksToWords(res.chunks, catDur);
+            words = L.mapWordsFromTimeline(rawWords, tl0);
+            S.trCache[key] = words;
+            log('ট্রান্সক্রিপশন: ' + words.length + ' শব্দ' + (res.phrase ? ' (বাক্য-লেভেল টাইমিং)' : ''));
+          } catch (e) {
+            if (S.cancel) throw e;
+            warn += ' সাবটাইটেল তৈরি হয়নি (' + (e.message || e) + '). ইন্টারনেট দেখুন অথবা নিজের SRT দিন।';
+            log('Whisper ব্যর্থ: ' + (e.message || e));
+            words = [];
+          }
+        }
+      } else if (o.whisper && !S.audio16) {
+        warn += ' অডিও নেই, তাই সাবটাইটেল হয়নি।';
+      }
+
+      // fillers
+      let segs = speech;
+      if (o.filler && words.length) {
+        const ranges = L.fillerRanges(words, o.fillers);
+        if (ranges.length) {
+          const cut = L.subtractRanges(speech, ranges);
+          if (cut.length) segs = cut;
+          log('ফিলার কাটা হয়েছে: ' + ranges.length + ' টি');
+        }
+        words = words.filter((w) => !L.isFiller(w.text, o.fillers));
+      }
+
+      // best window
+      let finalSegs = segs;
+      if (o.best) {
+        showProgress(0.45, 'সেরা অংশ বাছা হচ্ছে…');
+        const pick = L.pickBestWindow(segs, { maxSec: o.maxLen, minSec: Math.min(15, o.maxLen), energy: energyOf, words });
+        finalSegs = pick.segments;
+        if (pick.picked) log('সেরা অংশ বাছা হয়েছে: ' + L.totalDuration(finalSegs).toFixed(1) + 's');
+      }
+      if (!finalSegs.length) finalSegs = [{ start: 0, end: S.duration }];
+
+      S.segments = finalSegs;
+      S.timeline = L.buildTimeline(finalSegs);
+      S.total = L.totalDuration(finalSegs);
+      S.words = L.mapWordsToTimeline(words, S.timeline);
+      S.groups = L.groupWords(S.words, { maxWords: o.capWords });
+      applyEmojis();
+      planTrans();
+
+      // tracking
+      S.track = [];
+      if (o.track !== 'manual' && $('frameMode').value === 'fill' && S.vw / S.vh > 9 / 16 + 0.05) {
+        const filled = await computeTrack(finalSegs, o);
+        if (filled.length) {
+          if (o.track === 'lock') {
+            // median position of all activity: robust against hand gestures / one-off movements, so the crop stays on the speaker
+            const xs = filled.map((p) => p.x).sort((a, b) => a - b);
+            const med = xs[xs.length >> 1];
+            S.track = [{ t: 0, x: med }, { t: S.duration, x: med }];
+            log('ফ্রেম লক করা হয়েছে: বাঁ থেকে ' + Math.round(med * 100) + '%');
+          } else {
+            S.track = L.smoothTrack(filled, 0.7);
+            log('অনুসরণ পয়েন্ট: ' + S.track.length);
+          }
+        }
+      }
+
+      S.ready = true;
+      S.curOut = 0;
+      renderCapList();
+      await showAt(0);
+      const msg = '✅ তৈরি! ' + fmt(S.duration) + ' → ' + fmt(S.total) + ' (' + S.timeline.length + ' টুকরো, ' + S.groups.length + ' টি ক্যাপশন)' + warn;
+      setStatus(msg, warn ? '' : 'ok');
+    } catch (e) {
+      console.error(e);
+      if (S.cancel) setStatus('বাতিল করা হয়েছে।');
+      else setStatus('❌ ' + (e.message || e), 'err');
+      S.segments = [{ start: 0, end: S.duration }];
+      S.timeline = L.buildTimeline(S.segments);
+      S.total = S.duration;
+      S.trans = [];
+    } finally {
+      $('cancel').classList.add('hidden');
+      hideProgress();
+      setBusy(false);
+    }
+  }
+
+  /* ---------- rendering ---------- */
+  const bg = document.createElement('canvas');
+  const bgx = bg.getContext('2d');
+
+  function seekTo(t) {
+    return new Promise((res) => {
+      const v = S.video;
+      t = L.clamp(t, 0, Math.max(0, S.duration - 0.04));
+      if (Math.abs(v.currentTime - t) < 0.002 && v.readyState >= 2) { res(); return; }
+      let done = false;
+      const fin = () => { if (done) return; done = true; v.removeEventListener('seeked', fin); res(); };
+      v.addEventListener('seeked', fin);
+      v.currentTime = t;
+      setTimeout(fin, 4000);
+    });
+  }
+
+  function segIndexAtOut(t) {
+    for (let i = 0; i < S.timeline.length; i++) if (t <= S.timeline[i].outEnd + 1e-6) return i;
+    return Math.max(0, S.timeline.length - 1);
+  }
+
+  function musicTime(outT) {
+    return S.music ? outT % S.music.buffer.duration : 0;
+  }
+
+  function drawCaption(ctx, W, H, cap, outT) {
+    const style = $('capStyle').value;
+    const hi = $('capColor').value || '#FFD23F';
+    const animOn = $('capAnim').checked && outT != null;
+    const gAge = animOn ? outT - cap.group.start : 1;
+    const gp = animOn ? 0.82 + 0.18 * L.easeOutBack(L.clamp(gAge / 0.2, 0, 1)) : 1;
+    const size = (+$('capSize').value * W) / 1080;
+    const posY = (H * +$('capPos').value) / 100;
+    ctx.font = '700 ' + size + 'px "Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.lineJoin = 'round';
+    const words = cap.group.words.map((w) => w.text);
+    const space = ctx.measureText(' ').width + size * 0.14;
+    const maxW = W * 0.88;
+    const lines = [];
+    let cur = [];
+    let curW = 0;
+    words.forEach((t, i) => {
+      const w = ctx.measureText(t).width;
+      if (cur.length && curW + space + w > maxW) { lines.push({ items: cur, w: curW }); cur = []; curW = 0; }
+      curW += (cur.length ? space : 0) + w;
+      cur.push({ i, t, w });
+    });
+    if (cur.length) lines.push({ items: cur, w: curW });
+    const lineH = size * 1.3;
+    let y = posY - (lines.length * lineH) / 2 + lineH / 2;
+    ctx.save();
+    ctx.translate(W / 2, posY);
+    ctx.scale(gp, gp);
+    ctx.globalAlpha = animOn ? L.clamp(gAge / 0.08, 0, 1) : 1;
+    ctx.translate(-W / 2, -posY);
+    for (const line of lines) {
+      let x = (W - line.w) / 2;
+      if (style === 'box') {
+        const padX = size * 0.45, padY = size * 0.18;
+        ctx.fillStyle = 'rgba(0,0,0,0.75)';
+        const bx = x - padX, by = y - lineH / 2 + padY, bw = line.w + padX * 2, bh = lineH - padY * 2;
+        const r = size * 0.3;
+        ctx.beginPath();
+        ctx.moveTo(bx + r, by);
+        ctx.arcTo(bx + bw, by, bx + bw, by + bh, r);
+        ctx.arcTo(bx + bw, by + bh, bx, by + bh, r);
+        ctx.arcTo(bx, by + bh, bx, by, r);
+        ctx.arcTo(bx, by, bx + bw, by, r);
+        ctx.closePath();
+        ctx.fill();
+      }
+      for (const it of line.items) {
+        const active = it.i === cap.wordIndex;
+        ctx.save();
+        const cxw = x + it.w / 2;
+        ctx.translate(cxw, y);
+        let sc = active && style !== 'outline' && style !== 'minimal' ? 1.1 : 1;
+        if (active && animOn && (style === 'bounce' || style === 'karaoke')) {
+          const wa = L.clamp((outT - cap.group.words[it.i].start) / 0.22, 0, 1);
+          sc = 1.06 + 0.2 * Math.sin(wa * Math.PI);
+        }
+        ctx.scale(sc, sc);
+        let fill = '#fff', stroke = null, sw = 0;
+        if (style === 'pop' || style === 'bounce') { fill = active ? hi : '#ffffff'; stroke = '#000'; sw = size * 0.16; }
+        else if (style === 'karaoke') {
+          if (active) {
+            ctx.fillStyle = hi;
+            const pw = it.w + size * 0.5, ph = lineH * 0.84, r = size * 0.32;
+            ctx.beginPath();
+            ctx.moveTo(-pw / 2 + r, -ph / 2);
+            ctx.arcTo(pw / 2, -ph / 2, pw / 2, ph / 2, r); ctx.arcTo(pw / 2, ph / 2, -pw / 2, ph / 2, r);
+            ctx.arcTo(-pw / 2, ph / 2, -pw / 2, -ph / 2, r); ctx.arcTo(-pw / 2, -ph / 2, pw / 2, -ph / 2, r);
+            ctx.closePath(); ctx.fill();
+          }
+          fill = active ? '#111111' : '#ffffff'; stroke = active ? null : '#000'; sw = size * 0.16;
+        }
+        else if (style === 'hormozi') { const pal = ['#ffffff', hi, '#39ff14', '#ff4d4d']; fill = active ? pal[(it.i % 3) + 1] : '#ffffff'; stroke = '#000'; sw = size * 0.26; }
+        else if (style === 'minimal') { fill = active ? hi : '#ffffff'; ctx.shadowColor = 'rgba(0,0,0,0.65)'; ctx.shadowBlur = size * 0.18; }
+        else if (style === 'outline') { fill = '#ffffff'; stroke = '#000'; sw = size * 0.22; }
+        else if (style === 'box') { fill = active ? hi : '#ffffff'; }
+        else if (style === 'neon') { fill = active ? '#39ff14' : '#eafff0'; stroke = '#04330a'; sw = size * 0.12; ctx.shadowColor = '#39ff14'; ctx.shadowBlur = size * 0.35; }
+        if (stroke) { ctx.lineWidth = sw; ctx.strokeStyle = stroke; ctx.strokeText(it.t, -it.w / 2, 0); }
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = fill;
+        ctx.fillText(it.t, -it.w / 2, 0);
+        ctx.restore();
+        x += it.w + space;
+      }
+      y += lineH;
+    }
+    ctx.restore();
+    return { top: posY - (lines.length * lineH) / 2, size };
+  }
+
+  /* ---- grading, emphasis punch, vignette ---- */
+  const GRADES = {
+    warm: 'sepia(0.25) saturate(1.2) contrast(1.05)',
+    cool: 'hue-rotate(-20deg) saturate(1.2) brightness(1.04) contrast(1.05)',
+    vivid: 'saturate(1.45) contrast(1.12)',
+    bw: 'grayscale(1) contrast(1.15)',
+    cine: 'contrast(1.15) saturate(0.9) sepia(0.12) brightness(0.95)'
+  };
+  function gradeStr() { return GRADES[$('grade').value] || 'none'; }
+  /** Source-time moments where the speaker gets loud (local energy peaks), at least 1.8s apart. */
+  function emphasisPeaks() {
+    if (S._peaksFor === S.rms) return S._peaks;
+    const out = [];
+    if (S.rms && S.rms.length) {
+      const r = S.rms, w = S.win, thr = S.noiseDb + (S.speechDb - S.noiseDb) * 0.8;
+      let last = -9;
+      for (let i = 1; i < r.length - 1; i++) {
+        const d = L.toDb(r[i]);
+        if (d < thr || r[i] < r[i - 1] || r[i] < r[i + 1]) continue;
+        let isMax = true;
+        for (let k = Math.max(0, i - 8); k <= Math.min(r.length - 1, i + 8); k++) if (r[k] > r[i]) { isMax = false; break; }
+        const t = i * w;
+        if (isMax && t - last >= 1.8) { out.push(t); last = t; }
+      }
+    }
+    S._peaksFor = S.rms; S._peaks = out;
+    return out;
+  }
+  function punchAmount(srcT) {
+    if (!$('optEmph').checked) return 0;
+    const pk = emphasisPeaks();
+    for (let i = 0; i < pk.length; i++) {
+      const age = srcT - pk[i];
+      if (age >= 0 && age < 0.32) return Math.sin((age / 0.32) * Math.PI);
+      if (pk[i] > srcT) break;
+    }
+    return 0;
+  }
+  function drawVignette(ctx, W, H) {
+    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.7);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(0,0,0,0.5)');
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  /* ---- video layer (no captions) ---- */
+  function renderVideo(ctx, W, H, srcT, segIdx, outT) {
+    const v = S.video;
+    const o = { punch: $('optPunch').checked, beat: $('optBeat').checked, mode: $('frameMode').value };
+    let z = 1;
+    if (o.punch && S.timeline.length > 1 && segIdx > 0 && segIdx % 2 === 1) z *= 1.12;
+    if (o.beat && S.music && S.music.beats.length) z *= 1 + 0.05 * L.beatPulse(S.music.beats, musicTime(outT), 0.14);
+    z *= 1 + 0.09 * punchAmount(srcT);
+    const gf = gradeStr();
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(z, z);
+    ctx.translate(-W / 2, -H / 2);
+    if (o.mode === 'fill') {
+      const manual = +$('focus').value / 100;
+      const cx = $('optTrack').value !== 'manual' && S.track.length ? L.trackAt(S.track, srcT, 0.5) : manual;
+      const r = L.coverRect(S.vw, S.vh, W, H, cx);
+      ctx.filter = gf;
+      ctx.drawImage(v, r.sx, r.sy, r.sw, r.sh, 0, 0, W, H);
+      ctx.filter = 'none';
+    } else {
+      bg.width = 108; bg.height = 192;
+      const r = L.coverRect(S.vw, S.vh, 108, 192, 0.5);
+      bgx.drawImage(v, r.sx, r.sy, r.sw, r.sh, 0, 0, 108, 192);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(bg, 0, 0, 108, 192, 0, 0, W, H);
+      ctx.fillStyle = 'rgba(0,0,0,0.38)';
+      ctx.fillRect(0, 0, W, H);
+      const k = L.containRect(S.vw, S.vh, W, H);
+      ctx.filter = gf;
+      ctx.drawImage(v, 0, 0, S.vw, S.vh, k.dx, k.dy, k.dw, k.dh);
+      ctx.filter = 'none';
+    }
+    ctx.restore();
+  }
+
+  /* ---- transitions between cuts ---- */
+  const TRANS_DUR = 0.4;
+  function ensureLayer(name, W, H) {
+    const k = '_' + name;
+    if (!S[k]) S[k] = document.createElement('canvas');
+    const c = S[k];
+    if (c.width !== W || c.height !== H) {
+      c.width = W; c.height = H;
+      if (name === 'prev') S.prevFor = -1;
+    }
+    return c;
+  }
+  function prng(n) {
+    const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  }
+  function planTrans() {
+    S.trans = L.planTransitions(S.timeline, { style: $('transStyle').value, where: $('transWhere').value });
+    S.prevFor = -1;
+  }
+  function transitionAt(outT, segIdx) {
+    const type = S.trans[segIdx];
+    if (!type || segIdx <= 0 || S.prevFor !== segIdx) return null;
+    const seg = S.timeline[segIdx];
+    const p = (outT - seg.outStart) / TRANS_DUR;
+    if (p < 0 || p >= 1) return null;
+    return { type, p, idx: segIdx };
+  }
+  /** Freeze the last frame of segment i (the one we are cutting away from) so the next segment can blend with it. */
+  function snapshotPrev(i, srcT) {
+    const c = $('screen');
+    const prev = ensureLayer('prev', c.width, c.height);
+    renderVideo(prev.getContext('2d'), c.width, c.height, srcT, i, S.timeline[i].outEnd);
+    S.prevFor = i + 1;
+  }
+  async function buildPrev(idx) {
+    const seg = S.timeline[idx - 1];
+    const t = Math.max(seg.start, seg.end - 0.03);
+    await seekTo(t);
+    snapshotPrev(idx - 1, t);
+  }
+  function drawScaled(ctx, img, W, H, sc, dx) {
+    ctx.save();
+    ctx.translate(W / 2 + (dx || 0), H / 2);
+    ctx.scale(sc, sc);
+    ctx.translate(-W / 2, -H / 2);
+    ctx.drawImage(img, 0, 0);
+    ctx.restore();
+  }
+  function composeTransition(ctx, W, H, lay, prev, tr) {
+    const p = tr.p;
+    const e = L.easeInOutCubic(p);
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    if (tr.type === 'flash') {
+      let a;
+      if (p < 0.18) { ctx.drawImage(prev, 0, 0); a = p / 0.18; }
+      else { ctx.drawImage(lay, 0, 0); a = 1 - (p - 0.18) / 0.82; }
+      ctx.globalAlpha = L.clamp(Math.pow(a, 1.4), 0, 1) * 0.95;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, W, H);
+    } else if (tr.type === 'whip') {
+      const n = 5;
+      const blur = Math.sin(Math.PI * p) * W * 0.12;
+      for (let k = 0; k < n; k++) {
+        const off = (k / (n - 1) - 0.5) * blur;
+        ctx.globalAlpha = 1 / (k + 1);
+        ctx.drawImage(prev, -e * W + off, 0);
+      }
+      for (let k = 0; k < n; k++) {
+        const off = (k / (n - 1) - 0.5) * blur;
+        ctx.globalAlpha = 1 / (k + 1);
+        ctx.drawImage(lay, (1 - e) * W + off, 0);
+      }
+    } else if (tr.type === 'zoom') {
+      const n = 6;
+      for (let k = 0; k < n; k++) {
+        ctx.globalAlpha = 1 / (k + 1);
+        drawScaled(ctx, prev, W, H, 1 + e * (0.3 + (0.4 * k) / (n - 1)));
+      }
+      for (let k = 0; k < n; k++) {
+        ctx.globalAlpha = e / (k + 1);
+        drawScaled(ctx, lay, W, H, 1 + (1 - e) * (0.3 + (0.4 * k) / (n - 1)));
+      }
+    } else if (tr.type === 'glitch') {
+      const base = p < 0.22 ? prev : lay;
+      ctx.drawImage(base, 0, 0);
+      const amp = (1 - p) * W * 0.09;
+      const seed = Math.floor(p * 18) + tr.idx * 7;
+      const strips = 9;
+      const h = H / strips;
+      for (let i = 0; i < strips; i++) {
+        const r = prng(seed * 31 + i);
+        if (r < 0.6) {
+          const dx = (prng(seed * 17 + i * 3) * 2 - 1) * amp;
+          ctx.drawImage(base, 0, i * h, W, h, dx, i * h, W, h);
+        }
+      }
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.22 * (1 - p);
+      ctx.drawImage(base, amp * 0.45, 0);
+      ctx.drawImage(base, -amp * 0.45, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      if (p < 0.2) { ctx.globalAlpha = 0.5 * (1 - p / 0.2); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
+    } else {
+      ctx.drawImage(lay, 0, 0);
+    }
+    ctx.restore();
+  }
+
+  /** Synthesised "whoosh" (noise + sweeping band-pass); goes through the master bus so it is recorded too. */
+  function playWhoosh() {
+    if (!S.ac || !$('optWhoosh').checked) return;
+    S.whooshCount = (S.whooshCount || 0) + 1;
+    buildWhoosh(S.ac, S.ac.currentTime, S.master);
+  }
+  function buildWhoosh(ac, t, dest) {
+    const dur = 0.38;
+    const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const bp = ac.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 1.1;
+    bp.frequency.setValueAtTime(350, t);
+    bp.frequency.exponentialRampToValueAtTime(3600, t + 0.17);
+    bp.frequency.exponentialRampToValueAtTime(700, t + dur);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.55, t + 0.13);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp); bp.connect(g); g.connect(dest);
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  }
+
+  /* ---- emoji pop above the caption ---- */
+  const EMOJI_FONT = '"Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji","Twemoji Mozilla",sans-serif';
+  function drawEmoji(ctx, W, H, cap, outT, capTop) {
+    const g = cap.group;
+    if (!g.emoji || !$('optEmoji').checked) return;
+    const at = g.emojiAt != null ? g.emojiAt : g.start;
+    const age = outT - at;
+    if (age < -0.02) return;
+    const size = (+$('capSize').value * 1.9 * W) / 1080;
+    const pop = L.easeOutBack(age / 0.3);
+    const fade = L.clamp((g.end + 0.3 - outT) / 0.2, 0, 1);
+    const bob = Math.sin(Math.max(0, age) * 6) * size * 0.05;
+    const tilt = (S.groups.indexOf(g) % 2 ? -1 : 1) * 0.14 * (1 - L.clamp(age / 0.35, 0, 1));
+    const y = Math.max(size * 0.7, capTop - size * 0.8) + bob;
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.translate(W / 2, y);
+    ctx.rotate(tilt);
+    ctx.scale(Math.max(0.01, pop), Math.max(0.01, pop));
+    ctx.font = size + 'px ' + EMOJI_FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,0.4)';
+    ctx.shadowBlur = size * 0.2;
+    ctx.fillText(g.emoji, 0, 0);
+    ctx.restore();
+  }
+  function applyEmojis() {
+    if (!S.groups.length) return;
+    const gap = { low: 6, mid: 3, high: 1.6 }[$('emojiDensity').value] || 3;
+    L.assignEmojis(S.groups, { minGap: gap });
+  }
+
+  function drawFrame(outT, srcT, segIdx) {
+    const c = $('screen');
+    const ctx = c.getContext('2d');
+    const W = c.width, H = c.height;
+    if (!S.video) return;
+    const tr = transitionAt(outT, segIdx);
+    if (tr) {
+      const lay = ensureLayer('lay', W, H);
+      renderVideo(lay.getContext('2d'), W, H, srcT, segIdx, outT);
+      composeTransition(ctx, W, H, lay, ensureLayer('prev', W, H), tr);
+    } else {
+      renderVideo(ctx, W, H, srcT, segIdx, outT);
+    }
+    if ($('optVig').checked) drawVignette(ctx, W, H);
+    if (S.groups.length) {
+      const cap = L.activeCaption(S.groups, outT);
+      if (cap) {
+        const info = drawCaption(ctx, W, H, cap, outT);
+        drawEmoji(ctx, W, H, cap, outT, info.top);
+      }
+    }
+  }
+
+  // showAt calls are queued one after another; if several are waiting only the newest one is drawn,
+  // so a redraw timer and a scrub can never draw a frame from the wrong moment.
+  let showChain = Promise.resolve();
+  let showLatest = 0;
+  function showAt(outT) {
+    const my = ++showLatest;
+    showChain = showChain.then(async () => {
+      if (my !== showLatest) return;
+      try { await showAtNow(outT); } catch (e) { log('প্রিভিউ ত্রুটি: ' + (e.message || e)); }
+    });
+    return showChain;
+  }
+  async function showAtNow(outT) {
+    if (!S.video || S.renderLock) return;
+    await renderAtOut(outT);
+    updateTime();
+  }
+  /** Draw the exact frame for output time outT (seeks the source; used by preview scrubbing and the offline export). */
+  async function renderAtOut(outT) {
+    outT = L.clamp(outT, 0, S.total);
+    const idx = segIndexAtOut(outT);
+    const seg = S.timeline[idx];
+    if (idx > 0 && S.trans[idx] && outT - seg.outStart < TRANS_DUR && S.prevFor !== idx) await buildPrev(idx);
+    const src = L.outToSource(S.timeline, outT);
+    await seekTo(src);
+    S.curOut = outT;
+    drawFrame(outT, src, idx);
+  }
+
+  /* ---------- audio graph ---------- */
+  function ensureAudio() {
+    if (!S.ac) {
+      S.ac = new AC();
+      S.master = S.ac.createGain();
+      S.mgain = S.ac.createGain();
+      S.mgain.gain.value = 0;
+      S.mgain.connect(S.master);
+      S.master.connect(S.ac.destination);
+      S.speakersOn = true;
+      S.recDest = S.ac.createMediaStreamDestination();
+      S.master.connect(S.recDest);
+    }
+    if (!S.vsrc) {
+      S.vsrc = S.ac.createMediaElementSource(S.video);
+      S.vgain = S.ac.createGain();
+      S.vgain.gain.value = 0;
+      S.vsrc.connect(S.vgain);
+      S.vgain.connect(S.master);
+    }
+  }
+  function setSpeakers(on) {
+    if (!S.ac || S.speakersOn === on) return;
+    try {
+      if (on) S.master.connect(S.ac.destination);
+      else S.master.disconnect(S.ac.destination);
+      S.speakersOn = on;
+    } catch (e) {}
+  }
+  function vidVol() { return +$('vidVol').value / 100; }
+  function musVol() { return +$('musVol').value / 100; }
+  function rampTo(param, val, sec) {
+    const t = S.ac.currentTime;
+    param.cancelScheduledValues(t);
+    param.setValueAtTime(param.value, t);
+    param.linearRampToValueAtTime(val, t + sec);
+  }
+  function startMusic(outT) {
+    stopMusicNode();
+    if (!S.music) return;
+    const src = S.ac.createBufferSource();
+    src.buffer = S.music.buffer;
+    src.loop = true;
+    src.connect(S.mgain);
+    src.start(0, musicTime(outT));
+    S.musicNode = src;
+    rampTo(S.mgain.gain, musVol(), 0.012);
+  }
+  function stopMusicNode() {
+    if (S.musicNode) { try { S.musicNode.stop(); } catch (e) {} try { S.musicNode.disconnect(); } catch (e) {} S.musicNode = null; }
+  }
+
+  /* ---------- playback engine (shared by preview and export) ---------- */
+  async function runPlayback(fromOut, rec) {
+    await showChain; // let any queued preview finish first, so it cannot seek the video behind our back
+    S.renderLock = true;
+    try {
+      await runPlaybackInner(fromOut, rec);
+    } finally {
+      S.renderLock = false;
+    }
+  }
+  async function runPlaybackInner(fromOut, rec) {
+    ensureAudio();
+    await S.ac.resume();
+    const v = S.video;
+    let first = true;
+    S.prevFor = -1;
+    const startIdx = segIndexAtOut(fromOut);
+    for (let i = startIdx; i < S.timeline.length; i++) {
+      if (S.cancel) break;
+      const seg = S.timeline[i];
+      const offset = first ? Math.max(0, fromOut - seg.outStart) : 0;
+      first = false;
+      if (offset >= seg.outEnd - seg.outStart - 0.02) continue;
+      if (rec && rec.state === 'recording') rec.pause();
+      S.vgain.gain.cancelScheduledValues(S.ac.currentTime);
+      S.vgain.gain.setValueAtTime(0, S.ac.currentTime);
+      const target = seg.start + offset;
+      // pre-roll: start decoding slightly earlier (not recorded) so audio/video are already flowing when recording resumes
+      const preroll = Math.min(0.12, target);
+      await seekTo(target - preroll);
+      try { await v.play(); } catch (e) { throw new Error('ভিডিও চালানো যায়নি: ' + e.message); }
+      await new Promise((ok) => {
+        const t0 = performance.now();
+        const wait = () => {
+          if (S.cancel || v.currentTime >= target || performance.now() - t0 > 1500) { ok(); return; }
+          requestAnimationFrame(wait);
+        };
+        wait();
+      });
+      drawFrame(seg.outStart + offset, v.currentTime, i);
+      startMusic(seg.outStart + offset);
+      if (rec && rec.state === 'paused') rec.resume();
+      if (S.trans[i] && S.prevFor === i) playWhoosh();
+      rampTo(S.vgain.gain, vidVol(), 0.012);
+      await new Promise((resolve) => {
+        let lastCT = v.currentTime;
+        let lastMove = performance.now();
+        const tick = () => {
+          if (S.cancel) { resolve(); return; }
+          const ct = v.currentTime;
+          if (ct !== lastCT) { lastCT = ct; lastMove = performance.now(); }
+          else if (performance.now() - lastMove > 4000) { log('ভিডিও আটকে গেছে, পরের অংশে যাচ্ছি'); resolve(); return; }
+          if (ct >= seg.end - 0.012 || v.ended) { resolve(); return; }
+          const outT = seg.outStart + Math.max(0, ct - seg.start);
+          S.curOut = outT;
+          drawFrame(outT, ct, i);
+          updateTime();
+          if (rec) showProgress(outT / S.total, 'এক্সপোর্ট হচ্ছে… ' + Math.round((outT / S.total) * 100) + '%');
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+      if (!S.cancel && S.trans[i + 1]) snapshotPrev(i, v.currentTime);
+      rampTo(S.vgain.gain, 0, 0.012);
+      rampTo(S.mgain.gain, 0, 0.012);
+      await sleep(18);
+      v.pause();
+      stopMusicNode();
+    }
+    if (!S.cancel) {
+      S.curOut = S.total;
+      drawFrame(S.total, S.timeline.length ? S.timeline[S.timeline.length - 1].end : 0, S.timeline.length - 1);
+      updateTime();
+    }
+  }
+
+  async function startPlayback() {
+    if (!S.video || S.playing) return;
+    S.cancel = false;
+    S.playing = true;
+    $('play').textContent = '⏸';
+    setSpeakers(true);
+    try {
+      const from = S.curOut >= S.total - 0.05 ? 0 : S.curOut;
+      await runPlayback(from, null);
+    } catch (e) {
+      setStatus('❌ ' + e.message, 'err');
+    } finally {
+      S.playing = false;
+      $('play').textContent = '▶';
+      if (S.video) S.video.pause();
+      stopMusicNode();
+      S.cancel = false;
+    }
+  }
+  async function stopPlayback() {
+    S.cancel = true;
+    for (let i = 0; i < 100 && S.playing; i++) await sleep(20);
+  }
+
+  /* ---------- export ---------- */
+  const MIME_CANDIDATES = [
+    ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'MP4 (H.264 + AAC) — সব জায়গায় চলে'],
+    ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'MP4 (H.264 + AAC)'],
+    ['video/mp4;codecs=avc1.42E01E,opus', 'MP4 (H.264 + Opus)'],
+    ['video/webm;codecs=vp9,opus', 'WebM (VP9 + Opus)'],
+    ['video/webm;codecs=vp8,opus', 'WebM (VP8 + Opus)'],
+    ['video/mp4', 'MP4 (কোডেক ব্রাউজার ঠিক করে)'],
+    ['video/webm', 'WebM']
+  ];
+  function fillFormats() {
+    const sel = $('fmt');
+    sel.innerHTML = '';
+    if (smoothSupported()) {
+      const o = document.createElement('option');
+      o.value = 'smooth';
+      o.textContent = 'MP4 — মসৃণ (প্রস্তাবিত, ফ্রেম-নির্ভুল)';
+      sel.appendChild(o);
+    }
+    if (typeof MediaRecorder === 'undefined') return;
+    let haveH264 = false;
+    for (const [m, label] of MIME_CANDIDATES) {
+      let ok = false;
+      try { ok = MediaRecorder.isTypeSupported(m); } catch (e) {}
+      if (!ok) continue;
+      if (m.indexOf('avc1.42E01E,mp4a') !== -1 && haveH264) continue; // redundant with the first AAC entry
+      if (m.indexOf('mp4a.40.2') !== -1) haveH264 = true;
+      const o = document.createElement('option');
+      o.value = m;
+      o.textContent = label;
+      sel.appendChild(o);
+    }
+  }
+
+  /* ---------- smooth offline export (WebCodecs): every frame is drawn on its own, so a slow phone only takes longer, never drops frames ---------- */
+  function smoothSupported() {
+    return typeof VideoEncoder !== 'undefined' && typeof AudioEncoder !== 'undefined' && typeof VideoFrame !== 'undefined' &&
+      typeof AudioData !== 'undefined' && typeof OfflineAudioContext !== 'undefined' && !!window.Mp4Mux;
+  }
+  const SR = 48000;
+  async function mixAudioOffline() {
+    const len = Math.max(1, Math.ceil(S.total * SR));
+    const off = new OfflineAudioContext(2, len, SR);
+    let src = null;
+    try {
+      const tmp = new AC();
+      src = await tmp.decodeAudioData(await S.file.arrayBuffer());
+      tmp.close();
+    } catch (e) { log('অডিও পড়া যায়নি, শুধু মিউজিক/সাউন্ড ইফেক্ট যাবে'); }
+    const vv = vidVol();
+    if (src && vv > 0) {
+      for (const seg of S.timeline) {
+        const d = seg.end - seg.start;
+        if (d <= 0.02) continue;
+        const bs = off.createBufferSource();
+        bs.buffer = src;
+        const g = off.createGain();
+        g.gain.setValueAtTime(0, seg.outStart);
+        g.gain.linearRampToValueAtTime(vv, seg.outStart + 0.012);
+        g.gain.setValueAtTime(vv, Math.max(seg.outStart + 0.012, seg.outEnd - 0.012));
+        g.gain.linearRampToValueAtTime(0, seg.outEnd);
+        bs.connect(g); g.connect(off.destination);
+        bs.start(seg.outStart, seg.start, d);
+      }
+    }
+    if (S.music && musVol() > 0) {
+      const ms = off.createBufferSource();
+      ms.buffer = S.music.buffer;
+      ms.loop = true;
+      const g = off.createGain();
+      g.gain.value = musVol();
+      ms.connect(g); g.connect(off.destination);
+      ms.start(0, 0);
+    }
+    if ($('optWhoosh').checked) {
+      S.timeline.forEach((seg, i) => { if (i > 0 && S.trans[i]) { S.whooshCount = (S.whooshCount || 0) + 1; buildWhoosh(off, seg.outStart, off.destination); } });
+    }
+    return off.startRendering();
+  }
+  async function encodeAudio(buf, codecs) {
+    let cfg = null;
+    for (const c of codecs) {
+      try {
+        const cc = { codec: c.codec, sampleRate: SR, numberOfChannels: 2, bitrate: 160000 };
+        const r = await AudioEncoder.isConfigSupported(cc);
+        if (r.supported) { cfg = { cc, kind: c.kind }; break; }
+      } catch (e) {}
+    }
+    if (!cfg) throw new Error('এই ব্রাউজারে অডিও এনকোডার নেই');
+    const samples = [];
+    let desc = null;
+    let err = null;
+    const ae = new AudioEncoder({
+      output: (chunk, meta) => {
+        if (meta && meta.decoderConfig && meta.decoderConfig.description && !desc) desc = new Uint8Array(meta.decoderConfig.description.buffer ? meta.decoderConfig.description.buffer.slice(meta.decoderConfig.description.byteOffset || 0, (meta.decoderConfig.description.byteOffset || 0) + meta.decoderConfig.description.byteLength) : meta.decoderConfig.description);
+        const data = new Uint8Array(chunk.byteLength);
+        chunk.copyTo(data);
+        samples.push({ data, dur: Math.max(1, Math.round((chunk.duration || (cfg.kind === 'aac' ? 1024 : 960) / SR * 1e6) * SR / 1e6)) });
+      },
+      error: (e) => { err = e; }
+    });
+    ae.configure(cfg.cc);
+    const n = buf.length, step = 4800;
+    const l = buf.getChannelData(0), r = buf.numberOfChannels > 1 ? buf.getChannelData(1) : l;
+    for (let i = 0; i < n; i += step) {
+      if (S.cancel || err) break;
+      const m = Math.min(step, n - i);
+      const data = new Float32Array(m * 2);
+      data.set(l.subarray(i, i + m), 0);
+      data.set(r.subarray(i, i + m), m);
+      const ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: m, numberOfChannels: 2, timestamp: Math.round((i / SR) * 1e6), data });
+      ae.encode(ad);
+      ad.close();
+      if (ae.encodeQueueSize > 20) await sleep(0);
+    }
+    await ae.flush();
+    ae.close();
+    if (err) throw err;
+    if (cfg.kind === 'aac' && !desc) throw new Error('AAC কনফিগ পাওয়া যায়নি');
+    return { codec: cfg.kind, sampleRate: SR, channels: 2, description: desc, samples };
+  }
+  async function pickVideoConfig(W, H) {
+    const base = { width: W, height: H, bitrate: W >= 1080 ? 10e6 : 6e6, framerate: 30, avc: { format: 'avc' } };
+    for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42001f']) {
+      try {
+        const r = await VideoEncoder.isConfigSupported(Object.assign({ codec }, base));
+        if (r.supported) return Object.assign({ codec }, base);
+      } catch (e) {}
+    }
+    throw new Error('এই ব্রাউজারে H.264 ভিডিও এনকোডার নেই');
+  }
+  async function exportSmooth() {
+    const c = $('screen');
+    const W = c.width, H = c.height, FPS = 30;
+    const vcfg = await pickVideoConfig(W, H);
+    const N = Math.max(1, Math.ceil(S.total * FPS - 1e-6));
+    const vs = [];
+    let avcC = null, verr = null, lastTs = -1;
+    const ve = new VideoEncoder({
+      output: (chunk, meta) => {
+        if (meta && meta.decoderConfig && meta.decoderConfig.description && !avcC) {
+          const d = meta.decoderConfig.description;
+          avcC = new Uint8Array(d.buffer ? d.buffer.slice(d.byteOffset || 0, (d.byteOffset || 0) + d.byteLength) : d);
+        }
+        if (chunk.timestamp <= lastTs) verr = new Error('ফ্রেমের ক্রম গোলমাল (B-frame)');
+        lastTs = chunk.timestamp;
+        const data = new Uint8Array(chunk.byteLength);
+        chunk.copyTo(data);
+        vs.push({ data, key: chunk.type === 'key' });
+      },
+      error: (e) => { verr = e; }
+    });
+    ve.configure(vcfg);
+    const t0 = performance.now();
+    S.prevFor = -1;
+    const v = S.video;
+    v.muted = true;
+    let emitMs = 8; // moving average of the cost of one frame (draw + encode call), used to pick a safe playback speed
+    let emitted = 0;
+    const outTof = (kk) => Math.min(S.total, kk / FPS + 1e-4);
+    const emit = (kk, idx, srcT) => {
+      const e0 = performance.now();
+      drawFrame(outTof(kk), srcT, idx);
+      const vf = new VideoFrame(c, { timestamp: Math.round((kk * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
+      ve.encode(vf, { keyFrame: kk % 60 === 0 });
+      vf.close();
+      emitMs = emitMs * 0.8 + (performance.now() - e0) * 0.2;
+      emitted++;
+      if (emitted % 3 === 0 || kk === N - 1) {
+        const done = (kk + 1) / N;
+        const el = (performance.now() - t0) / 1000;
+        const eta = done > 0.03 ? Math.max(0, Math.round(el / done - el)) : null;
+        showProgress(done * 0.9, 'ছবি তৈরি হচ্ছে… ' + Math.round(done * 100) + '%' + (eta != null ? ' · আর প্রায় ' + eta + ' সেকেন্ড' : ''));
+        S.curOut = Math.min(S.total, kk / FPS);
+        updateTime();
+      }
+    };
+    const hasRvfc = typeof v.requestVideoFrameCallback === 'function';
+    const MAXRATE = +(window.__maxRate || 1);
+    let k = 0;
+    while (k < N && !S.cancel && !verr) {
+      const idx = segIndexAtOut(outTof(k));
+      const seg = S.timeline[idx];
+      const ks = [];
+      while (k < N && segIndexAtOut(outTof(k)) === idx) { ks.push(k); k++; }
+      const srcs = ks.map((kk) => L.outToSource(S.timeline, outTof(kk)));
+      if (idx > 0 && S.trans[idx] && S.prevFor !== idx && outTof(ks[0]) - seg.outStart < TRANS_DUR) await buildPrev(idx);
+      let j = 0;
+      while (j < ks.length && !S.cancel && !verr) {
+        // 1) exact frame via seek (also guarantees progress)
+        await seekTo(srcs[j]);
+        emit(ks[j], idx, srcs[j]);
+        j++;
+        while (ve.encodeQueueSize > 8 && !verr) await sleep(3);
+        if (j >= ks.length || !hasRvfc) continue;
+        // 2) following frames: let the browser decode forward (fast, no seeking), slowly enough that we never fall behind
+        let lastMt = -1, dur = 1 / 30, gap = false;
+        v.playbackRate = L.clamp(30 / Math.max(1, emitMs * 2.2), 0.1, MAXRATE);
+        try { await v.play(); } catch (e) { continue; }
+        await new Promise((resolve) => {
+          let timer = setTimeout(() => { gap = true; resolve(); }, 3000);
+          const cb = (now, md) => {
+            clearTimeout(timer);
+            if (S.cancel || verr) { resolve(); return; }
+            const mt = md.mediaTime;
+            if (lastMt >= 0 && mt > lastMt) dur = Math.min(dur, mt - lastMt) || dur;
+            lastMt = mt;
+            if (srcs[j] < mt - 1.6 * dur) { gap = true; resolve(); return; } // decoder skipped frames: re-sync by seeking
+            while (j < ks.length && srcs[j] <= mt + dur * 0.5) { emit(ks[j], idx, srcs[j]); j++; }
+            if (j >= ks.length || v.ended || mt >= seg.end - 0.001) { resolve(); return; }
+            v.playbackRate = ve.encodeQueueSize > 6 ? 0.1 : L.clamp(30 / Math.max(1, emitMs * 2.2), 0.1, MAXRATE);
+            timer = setTimeout(() => { gap = true; resolve(); }, 3000);
+            v.requestVideoFrameCallback(cb);
+          };
+          v.requestVideoFrameCallback(cb);
+        });
+        v.pause();
+        if (gap && j < ks.length) log('ফ্রেম মিলিয়ে নিচ্ছি (seek)');
+      }
+      v.pause();
+    }
+    v.playbackRate = 1;
+    v.muted = false;
+    if (S.cancel) { try { ve.close(); } catch (e) {} return null; }
+    await ve.flush();
+    ve.close();
+    if (verr) throw verr;
+    if (!avcC || !vs.length) throw new Error('ভিডিও এনকোড হয়নি');
+    showProgress(0.92, 'সাউন্ড মেশানো হচ্ছে…');
+    const mixed = await mixAudioOffline();
+    if (S.cancel) return null;
+    showProgress(0.96, 'সাউন্ড এনকোড হচ্ছে…');
+    let audio = null;
+    try { audio = await encodeAudio(mixed, [{ codec: 'mp4a.40.2', kind: 'aac' }, { codec: 'opus', kind: 'opus' }]); }
+    catch (e) { log('অডিও এনকোড হয়নি (' + (e.message || e) + ') — ভিডিও শব্দ ছাড়া হবে'); }
+    showProgress(0.99, 'ফাইল বানানো হচ্ছে…');
+    const bytes = window.Mp4Mux.build({ width: W, height: H, fps: FPS, video: { avcC, samples: vs }, audio });
+    return { blob: new Blob([bytes], { type: 'video/mp4' }), mime: 'video/mp4' + (audio ? ';' + audio.codec : '') };
+  }
+  function showResult(blob, mime) {
+    const ext = mime.indexOf('mp4') !== -1 ? 'mp4' : 'webm';
+    const base = (S.file.name || 'video').replace(/\.[^.]+$/, '');
+    const name = base + '-shorts.' + ext;
+    window.__lastExport = { blob, mime, name };
+    if (window.__lastExportUrl) URL.revokeObjectURL(window.__lastExportUrl);
+    const url = URL.createObjectURL(blob);
+    window.__lastExportUrl = url;
+    $('dl').href = url;
+    $('dl').download = name;
+    $('dl').textContent = '⬇ ভিডিও ডাউনলোড করুন (' + (blob.size / 1048576).toFixed(1) + ' MB)';
+    $('resVideo').src = url;
+    $('result').classList.remove('hidden');
+    try { $('result').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    setStatus('✅ ভিডিও তৈরি! নিচের “ডাউনলোড করুন” বোতাম চাপুন। (' + name + ')', 'ok');
+  }
+
+  async function exportVideo() {
+    if (!S.ready || S.busy) return;
+    if ($('fmt').value === 'smooth') {
+      if (S.playing) await stopPlayback();
+      setBusy(true);
+      S.cancel = false;
+      $('cancel').classList.remove('hidden');
+      let wake = null;
+      try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) { wake = null; }
+      $('result').classList.add('hidden');
+      await showChain;
+      S.renderLock = true;
+      let ok = false;
+      try {
+        showProgress(0, 'এক্সপোর্ট শুরু…');
+        const r = await exportSmooth();
+        if (S.cancel || !r) { setStatus('এক্সপোর্ট বাতিল করা হয়েছে।'); }
+        else { showResult(r.blob, r.mime); ok = true; }
+      } catch (e) {
+        console.error(e);
+        setStatus('❌ মসৃণ এক্সপোর্ট হয়নি: ' + (e.message || e) + ' — নিচের তালিকা থেকে অন্য ফরম্যাট বেছে আবার চেষ্টা করুন।', 'err');
+      } finally {
+        S.renderLock = false;
+        try { if (wake) wake.release(); } catch (e) {}
+        S.cancel = false;
+        $('cancel').classList.add('hidden');
+        hideProgress();
+        setBusy(false);
+        if (S.video) await showAt(0);
+      }
+      return ok;
+    }
+    if (typeof MediaRecorder === 'undefined' || !$('fmt').value) {
+      setStatus('❌ এই ব্রাউজারে ভিডিও এক্সপোর্ট সাপোর্ট নেই। Chrome / Edge / Firefox (পিসি) ব্যবহার করুন।', 'err');
+      return;
+    }
+    if (S.playing) await stopPlayback();
+    setBusy(true);
+    S.cancel = false;
+    $('cancel').classList.remove('hidden');
+    const mime = $('fmt').value;
+    let rec = null;
+    let wake = null;
+    try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) { wake = null; }
+    $('result').classList.add('hidden');
+    try {
+      ensureAudio();
+      await S.ac.resume();
+      setSpeakers(false);
+      const c = $('screen');
+      const stream = c.captureStream(30);
+      const at = S.recDest.stream.getAudioTracks()[0];
+      if (at) stream.addTrack(at);
+      const chunks = [];
+      rec = new MediaRecorder(stream, {
+        mimeType: mime,
+        videoBitsPerSecond: c.width >= 1080 ? 10e6 : 6e6,
+        audioBitsPerSecond: 160000
+      });
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      const stopped = new Promise((res) => (rec.onstop = res));
+      rec.start(500);
+      rec.pause();
+      showProgress(0, 'এক্সপোর্ট শুরু…');
+      await runPlayback(0, rec);
+      if (rec.state !== 'inactive') {
+        if (rec.state === 'paused') rec.resume();
+        await sleep(120);
+        rec.stop();
+      }
+      await stopped;
+      if (S.cancel) { setStatus('এক্সপোর্ট বাতিল করা হয়েছে।'); return; }
+      const blob = new Blob(chunks, { type: mime.split(';')[0] });
+      if (!blob.size) throw new Error('ফাইল খালি এসেছে');
+      showResult(blob, mime);
+    } catch (e) {
+      console.error(e);
+      setStatus('❌ এক্সপোর্ট হয়নি: ' + (e.message || e), 'err');
+      try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e2) {}
+    } finally {
+      try { if (wake) wake.release(); } catch (e) {}
+      setSpeakers(true);
+      if (S.video) S.video.pause();
+      stopMusicNode();
+      S.cancel = false;
+      $('cancel').classList.add('hidden');
+      hideProgress();
+      setBusy(false);
+      if (S.video) await showAt(0);
+    }
+  }
+
+  /* ---------- captions editor ---------- */
+  function renderCapList() {
+    const box = $('capList');
+    box.innerHTML = '';
+    $('capEditor').classList.toggle('hidden', !S.groups.length);
+    S.groups.forEach((g, idx) => {
+      const row = document.createElement('div');
+      row.className = 'cap';
+      const t = document.createElement('span');
+      t.className = 't';
+      t.textContent = fmt(g.start) + '.' + String(Math.floor((g.start % 1) * 10));
+      t.title = 'এখানে যান';
+      t.onclick = () => showAt(g.start + 0.01);
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.value = g.words.map((w) => w.text).join(' ');
+      inp.oninput = () => {
+        const parts = inp.value.split(/\s+/).filter(Boolean);
+        if (!parts.length) return;
+        const dur = Math.max(0.2, g.end - g.start);
+        const tot = parts.reduce((a, p) => a + Math.max(1, p.length), 0);
+        let cur = g.start;
+        g.words = parts.map((p) => {
+          const d = (dur * Math.max(1, p.length)) / tot;
+          const w = { text: p, start: cur, end: cur + d };
+          cur += d;
+          return w;
+        });
+      };
+      inp.onchange = () => showAt(S.curOut);
+      const del = document.createElement('button');
+      del.textContent = '✕';
+      del.title = 'মুছুন';
+      del.setAttribute('aria-label', 'ক্যাপশন মুছুন');
+      del.onclick = () => { S.groups.splice(idx, 1); renderCapList(); showAt(S.curOut); setBusy(S.busy); };
+      const emo = document.createElement('input');
+      emo.type = 'text';
+      emo.className = 'emo';
+      emo.value = g.emoji || '';
+      emo.placeholder = '😀';
+      emo.maxLength = 8;
+      emo.title = 'এই লাইনের ইমোজি (খালি রাখলে নেই)';
+      emo.setAttribute('aria-label', 'ইমোজি');
+      emo.oninput = () => { g.emoji = emo.value.trim(); g.emojiAt = g.start; g.emojiManual = true; };
+      emo.onchange = () => showAt(Math.max(S.curOut, g.start + 0.35));
+      row.append(t, inp, emo, del);
+      box.appendChild(row);
+    });
+  }
+
+  function downloadSRT() {
+    if (!S.groups.length) return;
+    const blob = new Blob([L.toSRT(S.groups)], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = ((S.file && S.file.name.replace(/\.[^.]+$/, '')) || 'captions') + '.srt';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+  }
+
+  /* ---------- music ---------- */
+  async function loadMusic(file) {
+    if (!file) { S.music = null; return; }
+    try {
+      setStatus('মিউজিক পড়া হচ্ছে…');
+      ensureAudioContextOnly();
+      const buf = await S.ac.decodeAudioData(await file.arrayBuffer());
+      const mono = new Float32Array(buf.length);
+      for (let c = 0; c < buf.numberOfChannels; c++) {
+        const d = buf.getChannelData(c);
+        for (let i = 0; i < d.length; i++) mono[i] += d[i] / buf.numberOfChannels;
+      }
+      const beats = L.detectBeats(mono, buf.sampleRate);
+      S.music = { buffer: buf, beats, name: file.name };
+      setStatus('🎵 মিউজিক যোগ হয়েছে: ' + file.name + ' (' + beats.length + ' টি বিট পাওয়া গেছে)', 'ok');
+    } catch (e) {
+      S.music = null;
+      setStatus('❌ মিউজিক খোলা যায়নি: ' + (e.message || e), 'err');
+    }
+  }
+  function ensureAudioContextOnly() {
+    if (!S.ac) {
+      S.ac = new AC();
+      S.master = S.ac.createGain();
+      S.mgain = S.ac.createGain();
+      S.mgain.gain.value = 0;
+      S.mgain.connect(S.master);
+      S.master.connect(S.ac.destination);
+      S.speakersOn = true;
+      S.recDest = S.ac.createMediaStreamDestination();
+      S.master.connect(S.recDest);
+    }
+  }
+
+  /* ---------- wiring ---------- */
+  function bindRange(id, outId) {
+    const el = $(id), out = $(outId);
+    const upd = () => {
+      out.textContent = id === 'gap' ? (el.value / 100).toFixed(2) : el.value;
+    };
+    el.addEventListener('input', upd);
+    upd();
+  }
+  let redrawTimer = null;
+  function redraw() {
+    clearTimeout(redrawTimer);
+    redrawTimer = setTimeout(() => { if (S.video && !S.playing && !S.busy) showAt(S.curOut); }, 60);
+  }
+
+  function init() {
+    fillFormats();
+    if (window.matchMedia && window.matchMedia('(max-width:820px)').matches) document.querySelectorAll('.panel details[open]').forEach((d) => d.removeAttribute('open'));
+    ['sens:sensOut', 'gap:gapOut', 'capSize:sizeOut', 'capPos:posOut', 'focus:focusOut', 'musVol:musVolOut', 'vidVol:vidVolOut'].forEach((p) => bindRange(...p.split(':')));
+    ['capSize', 'capPos', 'capStyle', 'capColor', 'capAnim', 'focus', 'frameMode', 'optPunch', 'optBeat', 'optTrack', 'optEmoji', 'grade', 'optEmph', 'optVig'].forEach((id) => $(id).addEventListener('input', redraw));
+    ['capSize', 'capPos', 'capStyle', 'capColor', 'capAnim', 'focus', 'frameMode', 'optPunch', 'optBeat', 'optTrack', 'optEmoji', 'grade', 'optEmph', 'optVig'].forEach((id) => $(id).addEventListener('change', redraw));
+    $('emojiDensity').addEventListener('change', () => { applyEmojis(); renderCapList(); redraw(); });
+    ['transStyle', 'transWhere'].forEach((id) => $(id).addEventListener('change', () => { planTrans(); redraw(); }));
+    $('musVol').addEventListener('input', () => { if (S.ac && S.musicNode) S.mgain.gain.value = musVol(); });
+    $('vidVol').addEventListener('input', () => { if (S.ac && S.vgain && S.playing) S.vgain.gain.value = vidVol(); });
+    $('optTrack').addEventListener('change', () => { if (S.ready && $('optTrack').value !== 'manual') setStatus('ফ্রেম মোড বদলেছে। নতুন করে হিসাব করতে “অটো এডিট শুরু” আবার চাপুন।'); });
+    $('frameMode').addEventListener('change', () => { if (S.ready) setStatus('ফ্রেমিং বদলেছে — ট্র্যাকিং নতুন করে চালাতে "অটো এডিট" আবার চাপুন।'); });
+    $('res').addEventListener('change', () => {
+      const w = +$('res').value;
+      $('screen').width = w;
+      $('screen').height = Math.round((w * 16) / 9);
+      S.prevFor = -1;
+      redraw();
+    });
+
+    $('file').addEventListener('change', (e) => loadFile(e.target.files[0]));
+    $('run').addEventListener('click', analyze);
+    $('export').addEventListener('click', exportVideo);
+    $('all').addEventListener('click', async () => { S.ready = false; await analyze(); if (S.ready && !S.cancel) await exportVideo(); });
+    $('srtBtn').addEventListener('click', downloadSRT);
+    $('cancel').addEventListener('click', () => {
+      S.cancel = true;
+      if (S.workerAbort) S.workerAbort();
+    });
+    $('play').addEventListener('click', () => (S.playing ? stopPlayback() : startPlayback()));
+    $('scrub').addEventListener('input', () => {
+      if (S.playing || S.busy || !S.video) return;
+      showAt((+$('scrub').value / 1000) * S.total);
+    });
+    $('musicFile').addEventListener('change', (e) => { if (e.target.files[0]) $('genStyle').value = ''; loadMusic(e.target.files[0]); });
+    $('genStyle').addEventListener('change', async () => {
+      const id = $('genStyle').value;
+      if (!id) { S.music = null; setStatus('মিউজিক বন্ধ।'); return; }
+      try {
+        setStatus('🎼 মিউজিক বানানো হচ্ছে…');
+        $('musicFile').value = '';
+        const r = await window.MusicGen.render(id, 40);
+        S.music = { buffer: r.buffer, beats: r.beats, name: r.name };
+        setStatus('🎵 মিউজিক যোগ হয়েছে: ' + r.name + '. প্রিভিউ চালিয়ে শুনুন।', 'ok');
+      } catch (e) { S.music = null; setStatus('❌ মিউজিক বানানো যায়নি: ' + (e.message || e), 'err'); }
+    });
+    $('srtFile').addEventListener('change', async (e) => {
+      const f = e.target.files[0];
+      if (!f) { S.srtChunks = null; return; }
+      const chunks = readSrtText(await f.text());
+      if (!chunks.length) { S.srtChunks = null; setStatus('❌ SRT ফাইলে কোনো সাবটাইটেল পাওয়া যায়নি।', 'err'); return; }
+      S.srtChunks = chunks;
+      setStatus('SRT লোড হয়েছে (' + chunks.length + ' লাইন)। "অটো এডিট" চাপুন — Whisper এর বদলে এটাই ব্যবহার হবে।', 'ok');
+    });
+
+    const drop = $('drop');
+    ['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+    document.addEventListener('drop', (e) => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f && /^video\//.test(f.type || 'video/')) loadFile(f);
+    });
+
+    window.addEventListener('error', (e) => log('JS error: ' + e.message));
+    window.addEventListener('unhandledrejection', (e) => log('Promise error: ' + (e.reason && e.reason.message || e.reason)));
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load('700 40px "Hind Siliguri"', 'আবক').catch(() => {});
+    }
+    if (typeof MediaRecorder === 'undefined' || !$('fmt').options.length) {
+      log('MediaRecorder সাপোর্ট নেই — এক্সপোর্ট কাজ করবে না');
+    }
+    setBusy(false);
+    $('run').disabled = true;
+    $('all').disabled = true;
+    $('play').disabled = true;
+    $('scrub').disabled = true;
+  }
+
+  window.__app = { emphasisPeaks, punchAmount, S, L, loadFile, analyze, exportVideo, showAt, startPlayback, stopPlayback, loadMusic, readSrtText };
+  init();
+})();
+
+</script>
+</body>
+</html>
