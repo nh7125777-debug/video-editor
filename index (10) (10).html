@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>2FA কোড</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#14202b;--mute:#5d6b78;--line:#d5dce3;--acc:#0b5fff;--bad:#b42318;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#10171e;--card:#18222b;--ink:#e8eef3;--mute:#93a3b1;--line:#2a3743;--acc:#5b8cff;--bad:#ff8a7a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);font:16px/1.6 "Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif}
+main{width:100%;max-width:420px;padding:20px}
+label{display:block;font-size:14px;color:var(--mute);margin:0 0 6px}
+.box{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:18px}
+input.box:focus{outline:2px solid var(--acc);outline-offset:2px}
+#code{font:700 40px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;text-align:center;cursor:pointer;margin-bottom:0;font-variant-numeric:tabular-nums}
+.bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.bar.low i{background:var(--bad)}
+#note{font-size:13.5px;color:var(--mute);text-align:center;min-height:22px}
+#note.e{color:var(--bad)}
+</style>
+</head>
+<body>
+<main>
+<label for="sec">সিক্রেট কী</label>
+<input id="sec" class="box" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="abcd efgh ijkl mnop">
+<label>আপনার কোড (চাপ দিলে কপি হবে)</label>
+<div id="code" class="box" role="button" tabindex="0">------</div>
+<div class="bar" id="bar"><i></i></div>
+<div id="note" role="status"></div>
+</main>
+<script>
+const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',$=s=>document.querySelector(s);
+let sec=null;
+function clean(v){v=v.trim();if(/^otpauth:/i.test(v)){try{v=new URL(v).searchParams.get('secret')||''}catch(e){v=''}}return v.replace(/[\s=-]/g,'').toUpperCase()}
+function b32(s){let b='';for(const c of s){const i=A.indexOf(c);if(i<0)throw 1;b+=i.toString(2).padStart(5,'0')}const o=[];for(let i=0;i+8<=b.length;i+=8)o.push(parseInt(b.slice(i,i+8),2));if(!o.length)throw 1;return new Uint8Array(o)}
+async function totp(s,ms){const k=await crypto.subtle.importKey('raw',b32(s),{name:'HMAC',hash:'SHA-1'},false,['sign']);const buf=new ArrayBuffer(8);new DataView(buf).setUint32(4,Math.floor(ms/30000));const h=new Uint8Array(await crypto.subtle.sign('HMAC',k,buf));const o=h[19]&15;return String((((h[o]&127)<<24)|(h[o+1]<<16)|(h[o+2]<<8)|h[o+3])%1e6).padStart(6,'0')}
+function note(t,e){const n=$('#note');n.textContent=t;n.className=e?'e':''}
+async function tick(){
+  if(!sec){$('#code').textContent='------';$('#bar i').style.width='0';return}
+  const now=Date.now(),left=30-Math.floor(now/1000)%30,c=await totp(sec,now);
+  $('#code').textContent=c.slice(0,3)+' '+c.slice(3);
+  $('#bar i').style.width=(left/30*100)+'%';
+  $('#bar').classList.toggle('low',left<=5);
+  if(!$('#note').className)note('বাকি '+left+' সেকেন্ড');
+}
+$('#sec').addEventListener('input',e=>{
+  const v=clean(e.target.value);
+  if(!v){sec=null;note('');tick();return}
+  try{b32(v);sec=v;note('');tick()}catch(x){sec=null;note('সিক্রেট কী ঠিক নেই, শুধু A–Z আর 2–7 দিন',1);tick()}
+});
+async function copy(){
+  if(!sec)return;
+  try{await navigator.clipboard.writeText($('#code').textContent.replace(' ',''));note('কপি হয়েছে')}catch(e){note('কপি করা যায়নি',1)}
+}
+$('#code').addEventListener('click',copy);
+$('#code').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')copy()});
+setInterval(tick,1000);
+</script>
+</body>
+</html>
